@@ -1,0 +1,6 @@
+{
+  "name": "My Uni Groups",
+  "description": "Local Android WhatsApp NotificationListenerService prototype for capturing university group messages, inspecting notification extras, and testing capture reliability.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

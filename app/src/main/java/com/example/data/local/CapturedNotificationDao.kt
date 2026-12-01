@@ -1,0 +1,86 @@
+package com.example.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface CapturedNotificationDao {
+
+    @Query("SELECT * FROM captured_notifications ORDER BY notificationTimestamp DESC, id DESC")
+    fun observeAll(): Flow<List<CapturedNotificationEntity>>
+
+    @Query("SELECT * FROM captured_notifications WHERE id = :id LIMIT 1")
+    fun observeById(id: Long): Flow<CapturedNotificationEntity?>
+
+    @Query("SELECT COUNT(*) FROM captured_notifications")
+    fun observeUniqueCount(): Flow<Int>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM captured_notifications WHERE notificationKey = :key AND isRemovedFromShade = 0)")
+    suspend fun existsActiveByNotificationKey(key: String): Boolean
+
+    @Query("SELECT * FROM captured_notifications WHERE notificationKey = :key AND isRemovedFromShade = 0")
+    suspend fun getActiveByNotificationKey(key: String): List<CapturedNotificationEntity>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM captured_notifications WHERE fingerprint = :fingerprint)")
+    suspend fun existsByFingerprint(fingerprint: String): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(entity: CapturedNotificationEntity): Long
+
+    @Query(
+        """
+        UPDATE captured_notifications
+        SET updateCount = updateCount + 1,
+            isRemovedFromShade = 0,
+            removedAt = NULL,
+            removalReason = NULL
+        WHERE fingerprint = :fingerprint
+        """
+    )
+    suspend fun touchDuplicateByFingerprint(fingerprint: String)
+
+    @Query(
+        """
+        UPDATE captured_notifications
+        SET updateCount = updateCount + 1
+        WHERE id = :id
+        """
+    )
+    suspend fun incrementUpdateCountById(id: Long)
+
+    @Query(
+        """
+        DELETE FROM captured_notifications
+        WHERE isGroupSummary = 1
+          AND isRemovedFromShade = 0
+          AND groupOrConversationName = :groupName
+          AND senderName = :senderName
+          AND messageText = :messageText
+        """
+    )
+    suspend fun deleteMatchingActiveSummarySnippet(
+        groupName: String,
+        senderName: String,
+        messageText: String
+    ): Int
+
+    @Query(
+        """
+        UPDATE captured_notifications
+        SET isRemovedFromShade = 1,
+            removedAt = :removedAt,
+            removalReason = :reason
+        WHERE notificationKey = :notificationKey AND isRemovedFromShade = 0
+        """
+    )
+    suspend fun markRemovedByKey(notificationKey: String, removedAt: Long, reason: String): Int
+
+    @Query("DELETE FROM captured_notifications WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM captured_notifications")
+    suspend fun deleteAll()
+}

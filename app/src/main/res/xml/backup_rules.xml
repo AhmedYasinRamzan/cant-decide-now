@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude local Room SQLite database (captured_notifications, diagnostic_logs, capture_stats, WAL/SHM) -->
+    <exclude domain="database" path="." />
+    <!-- Preserve non-sensitive verification checklist preferences -->
+    <include domain="sharedpref" path="verification_checklist_prefs.xml" />
+</full-backup-content>
