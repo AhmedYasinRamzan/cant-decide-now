@@ -24,7 +24,10 @@ class NoticeCaptureApplication : Application() {
             discoveredGroupDao = database.discoveredGroupDao(),
             runInTransaction = { block -> database.withTransaction { block() } },
             whitelistDryRunStorage = whitelistDryRunStorage,
-            enforceSelectedGroupFilter = true
+            enforceSelectedGroupFilter = true,
+            academicItemDao = database.academicItemDao(),
+            academicSourceRecordDao = database.academicSourceRecordDao(),
+            academicItemSourceDao = database.academicItemSourceDao()
         )
     }
 

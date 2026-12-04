@@ -9,6 +9,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
+import com.example.data.local.AcademicItemEntity
+import com.example.data.local.AcademicLinkedSourceRow
 import com.example.data.local.CaptureStatsEntity
 import com.example.data.local.CapturedNotificationEntity
 import com.example.data.local.ChecklistStorage
@@ -18,9 +20,13 @@ import com.example.data.local.SubjectStorage
 import com.example.data.local.TaskCompletionStorage
 import com.example.data.model.AcademicCategory
 import com.example.data.model.AcademicClassifier
+import com.example.data.model.AcademicItemStatus
+import com.example.data.model.AcademicItemType
+import com.example.data.model.AcademicPriority
 import com.example.data.model.AcademicTaskItem
 import com.example.data.model.CaptureStatus
 import com.example.data.model.DiagnosticLevel
+import com.example.data.model.DueDateKind
 import com.example.data.model.ListenerStatus
 import com.example.data.model.TestResultState
 import com.example.data.model.VerificationTestItem
@@ -139,6 +145,40 @@ class MainViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    val academicItems: StateFlow<List<AcademicItemEntity>> = repository.academicItems
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val actionableAcademicTasks: StateFlow<List<AcademicItemEntity>> = repository.actionableAcademicTasks
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val informationalAcademicItems: StateFlow<List<AcademicItemEntity>> = repository.informationalAcademicItems
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val needsReviewAcademicCount: StateFlow<Int> = repository.needsReviewAcademicCount
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
+    fun observeAcademicItemById(id: Long): Flow<AcademicItemEntity?> =
+        repository.observeAcademicItemById(id)
+
+    fun observeSourcesForAcademicItem(itemId: Long): Flow<List<AcademicLinkedSourceRow>> =
+        repository.observeSourcesForAcademicItem(itemId)
 
     private val queryAndFilter = combine(
         searchQuery,
@@ -461,10 +501,109 @@ class MainViewModel(
         selectedFilter.value = NotificationFilter.ALL
         selectedAcademicCategory.value = null
         _selectedSubject.value = null
+        viewModelScope.launch {
+            repository.clearCapturedWhatsAppData()
+            _databaseStatus.value = repository.checkDatabaseHealth()
+        }
+    }
+
+    fun clearAllAcademicData() {
         _completedTaskIds.value = emptySet()
         taskCompletionStorage?.clearAll()
         viewModelScope.launch {
-            repository.clearAllCapturedData()
+            repository.clearAllAcademicData()
+            _databaseStatus.value = repository.checkDatabaseHealth()
+        }
+    }
+
+    fun runHistoricalAcademicBackfill() {
+        viewModelScope.launch {
+            val legacyCompleted = taskCompletionStorage?.loadCompletedIds().orEmpty()
+            repository.runHistoricalAcademicBackfill(legacyCompletedNotificationIds = legacyCompleted)
+            _databaseStatus.value = repository.checkDatabaseHealth()
+        }
+    }
+
+    fun toggleAcademicItemCompleted(itemId: Long) {
+        viewModelScope.launch {
+            repository.toggleAcademicItemCompleted(itemId)
+        }
+    }
+
+    fun markAcademicItemReviewed(itemId: Long) {
+        viewModelScope.launch {
+            repository.markAcademicItemReviewed(itemId)
+        }
+    }
+
+    fun createManualAcademicItem(
+        title: String,
+        itemType: AcademicItemType,
+        courseOrGroupName: String = "Manual",
+        details: String? = null,
+        dueDateLocal: String? = null,
+        dueTimeLocal: String? = null,
+        dueDateKind: DueDateKind = when {
+            dueDateLocal != null && dueTimeLocal != null -> DueDateKind.DATE_AND_TIME
+            dueDateLocal != null -> DueDateKind.DATE_ONLY
+            else -> DueDateKind.NONE
+        },
+        priority: AcademicPriority = AcademicPriority.MEDIUM,
+        isActionableTask: Boolean = itemType.isActionableByDefault
+    ) {
+        viewModelScope.launch {
+            repository.createManualAcademicItem(
+                title = title,
+                itemType = itemType,
+                courseOrGroupName = courseOrGroupName,
+                details = details,
+                dueDateLocal = dueDateLocal,
+                dueTimeLocal = dueTimeLocal,
+                dueDateKind = dueDateKind,
+                priority = priority,
+                isActionableTask = isActionableTask
+            )
+            _databaseStatus.value = repository.checkDatabaseHealth()
+        }
+    }
+
+    fun updateAcademicItemManual(
+        itemId: Long,
+        title: String? = null,
+        details: String? = null,
+        updateDetails: Boolean = false,
+        itemType: AcademicItemType? = null,
+        isActionableTask: Boolean? = null,
+        dueDateLocal: String? = null,
+        dueTimeLocal: String? = null,
+        dueDateKind: DueDateKind? = null,
+        updateDueDate: Boolean = false,
+        priority: AcademicPriority? = null,
+        status: AcademicItemStatus? = null,
+        courseOrGroupName: String? = null
+    ) {
+        viewModelScope.launch {
+            repository.updateAcademicItemManual(
+                itemId = itemId,
+                title = title,
+                details = details,
+                updateDetails = updateDetails,
+                itemType = itemType,
+                isActionableTask = isActionableTask,
+                dueDateLocal = dueDateLocal,
+                dueTimeLocal = dueTimeLocal,
+                dueDateKind = dueDateKind,
+                updateDueDate = updateDueDate,
+                priority = priority,
+                status = status,
+                courseOrGroupName = courseOrGroupName
+            )
+        }
+    }
+
+    fun deleteAcademicItem(itemId: Long) {
+        viewModelScope.launch {
+            repository.deleteAcademicItem(itemId)
             _databaseStatus.value = repository.checkDatabaseHealth()
         }
     }

@@ -15,6 +15,9 @@ interface DiscoveredGroupDao {
     @Query("SELECT * FROM discovered_groups WHERE isSelected = 1 ORDER BY displayName ASC")
     fun observeSelected(): Flow<List<DiscoveredGroupEntity>>
 
+    @Query("SELECT * FROM discovered_groups WHERE isSelected = 1 ORDER BY displayName ASC")
+    suspend fun getSelected(): List<DiscoveredGroupEntity>
+
     @Query("SELECT COUNT(*) FROM discovered_groups")
     fun observeTotalCount(): Flow<Int>
 

@@ -1,6 +1,11 @@
 package com.example.data.repository
 
 import android.util.Log
+import com.example.data.local.AcademicItemDao
+import com.example.data.local.AcademicItemEntity
+import com.example.data.local.AcademicItemSourceDao
+import com.example.data.local.AcademicLinkedSourceRow
+import com.example.data.local.AcademicSourceRecordDao
 import com.example.data.local.CaptureStatsDao
 import com.example.data.local.CaptureStatsEntity
 import com.example.data.local.CapturedNotificationDao
@@ -10,13 +15,22 @@ import com.example.data.local.DiagnosticLogEntity
 import com.example.data.local.DiscoveredGroupDao
 import com.example.data.local.DiscoveredGroupEntity
 import com.example.data.local.WhitelistDryRunStorage
+import com.example.data.model.AcademicConfidence
+import com.example.data.model.AcademicEditedFieldMask
+import com.example.data.model.AcademicExtractionEngine
+import com.example.data.model.AcademicItemOrigin
+import com.example.data.model.AcademicItemStatus
+import com.example.data.model.AcademicItemType
+import com.example.data.model.AcademicPriority
 import com.example.data.model.CaptureStatus
 import com.example.data.model.DiagnosticLevel
+import com.example.data.model.DueDateKind
 import com.example.data.model.ExtractedMessageItem
 import com.example.data.model.ExtractedNotificationPayload
 import com.example.data.model.GroupDiscoveryCandidate
 import com.example.data.model.GroupDiscoveryRejectionReason
 import com.example.data.model.GroupDiscoveryResult
+import com.example.data.model.LocalRuleBasedAcademicExtractor
 import com.example.data.model.WhatsAppGroupDiscovery
 import com.example.data.model.WhatsAppGroupWhitelist
 import com.example.data.model.WhitelistDryRunEvaluation
@@ -31,6 +45,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.security.MessageDigest
+import java.time.ZoneId
 import kotlin.math.abs
 
 class NotificationRepository(
@@ -40,9 +55,26 @@ class NotificationRepository(
     private val discoveredGroupDao: DiscoveredGroupDao? = null,
     private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
     private val whitelistDryRunStorage: WhitelistDryRunStorage? = null,
-    private val enforceSelectedGroupFilter: Boolean = false
+    private val enforceSelectedGroupFilter: Boolean = false,
+    private val academicItemDao: AcademicItemDao? = null,
+    private val academicSourceRecordDao: AcademicSourceRecordDao? = null,
+    private val academicItemSourceDao: AcademicItemSourceDao? = null,
+    private val academicExtractionEngine: AcademicExtractionEngine = LocalRuleBasedAcademicExtractor(),
+    private val defaultTimezoneId: String = ZoneId.systemDefault().id
 ) {
     private val writeMutex = Mutex()
+
+    private val academicProcessor: AcademicTaskProcessor? =
+        if (academicItemDao != null && academicSourceRecordDao != null && academicItemSourceDao != null) {
+            AcademicTaskProcessor(
+                academicItemDao = academicItemDao,
+                academicSourceRecordDao = academicSourceRecordDao,
+                academicItemSourceDao = academicItemSourceDao,
+                engine = academicExtractionEngine
+            )
+        } else {
+            null
+        }
 
     val capturedNotifications: Flow<List<CapturedNotificationEntity>> = notificationDao.observeAll()
     val uniqueMessageCount: Flow<Int> = notificationDao.observeUniqueCount()
@@ -54,6 +86,20 @@ class NotificationRepository(
         discoveredGroupDao?.observeSelectedCount() ?: flowOf(0)
     val discoveredGroupCount: Flow<Int> =
         discoveredGroupDao?.observeTotalCount() ?: flowOf(0)
+    val academicItems: Flow<List<AcademicItemEntity>> =
+        academicItemDao?.observeAll() ?: flowOf(emptyList())
+    val actionableAcademicTasks: Flow<List<AcademicItemEntity>> =
+        academicItemDao?.observeActionableTasks() ?: flowOf(emptyList())
+    val informationalAcademicItems: Flow<List<AcademicItemEntity>> =
+        academicItemDao?.observeInformationalItems() ?: flowOf(emptyList())
+    val needsReviewAcademicCount: Flow<Int> =
+        academicItemDao?.observeNeedsReviewCount() ?: flowOf(0)
+
+    fun observeAcademicItemById(id: Long): Flow<AcademicItemEntity?> =
+        academicItemDao?.observeById(id) ?: flowOf(null)
+
+    fun observeSourcesForAcademicItem(itemId: Long): Flow<List<AcademicLinkedSourceRow>> =
+        academicItemSourceDao?.observeSourcesForItem(itemId) ?: flowOf(emptyList())
 
     val statusBreakdown: Flow<Map<CaptureStatus, Int>> = notificationDao.observeStatusBreakdown().map { rows ->
         val rawMap = rows.associate { it.captureStatus to it.count }
@@ -76,6 +122,7 @@ class NotificationRepository(
     ) {
         val dryRunEval = WhatsAppGroupWhitelist.evaluateDryRun(payload)
         val discoveryResult = WhatsAppGroupDiscovery.evaluateCandidate(payload)
+        var newlyPersistedEntities: List<CapturedNotificationEntity> = emptyList()
         writeMutex.withLock {
             try {
                 runInTransaction {
@@ -125,6 +172,7 @@ class NotificationRepository(
                     }
 
                     val result = persistPayloadLocked(payload)
+                    newlyPersistedEntities = result.insertedEntities
                     val currentStats = statsDao.getStats() ?: CaptureStatsEntity()
                     val resolvedStatus = resolveStatus(payload, result.keyWasActive)
                     val outcome = when {
@@ -164,6 +212,9 @@ class NotificationRepository(
                     addDiagnosticLogInternal(level, "CaptureRepo", summaryMsg)
                 }
                 whitelistDryRunStorage?.recordEvaluation(dryRunEval, isSync = false)
+                if (newlyPersistedEntities.isNotEmpty()) {
+                    processAcademicEntitiesSafelyLocked(newlyPersistedEntities, source)
+                }
             } catch (err: Exception) {
                 Log.e("MyUniGroups/Database", "Transaction failed op=recordPostedNotification error=${DiagnosticSanitizer.sanitizeThrowable(err)}")
                 throw err
@@ -174,6 +225,7 @@ class NotificationRepository(
     suspend fun syncActiveNotifications(payloads: List<ExtractedNotificationPayload>) {
         val dryRunEvaluations = payloads.map { WhatsAppGroupWhitelist.evaluateDryRun(it) }
         val discoveryEvaluations = payloads.map { WhatsAppGroupDiscovery.evaluateCandidate(it) }
+        val newlyPersistedEntities = mutableListOf<CapturedNotificationEntity>()
         writeMutex.withLock {
             runInTransaction {
                 val now = System.currentTimeMillis()
@@ -206,6 +258,7 @@ class NotificationRepository(
 
                         if (shouldPersist) {
                             val result = persistPayloadLocked(payload, isSync = true)
+                            newlyPersistedEntities.addAll(result.insertedEntities)
                             totalInserted += result.insertedCount
                             totalAlreadySynced += result.duplicateCount
                         } else if (discoveryResult is GroupDiscoveryResult.Discovered) {
@@ -241,6 +294,9 @@ class NotificationRepository(
                 )
             }
             whitelistDryRunStorage?.recordBatch(dryRunEvaluations, isSync = true)
+            if (newlyPersistedEntities.isNotEmpty()) {
+                processAcademicEntitiesSafelyLocked(newlyPersistedEntities, "syncActiveNotifications")
+            }
         }
     }
 
@@ -289,6 +345,7 @@ class NotificationRepository(
 
         var insertedCount = 0
         var duplicateCount = 0
+        val insertedEntities = mutableListOf<CapturedNotificationEntity>()
 
         val itemsToPersist = if (payload.messages.isNotEmpty()) {
             payload.messages
@@ -358,6 +415,7 @@ class NotificationRepository(
                     }
                 } else {
                     insertedCount++
+                    insertedEntities.add(entity.copy(id = rowId))
                 }
             } else {
                 val occKey = "${resolvedGroup.trim()}|${resolvedSender.trim()}|$normalizedText"
@@ -411,6 +469,7 @@ class NotificationRepository(
                             duplicateCount++
                         } else {
                             insertedCount++
+                            insertedEntities.add(entity.copy(id = rowId))
                         }
                     }
                 }
@@ -421,7 +480,8 @@ class NotificationRepository(
             totalItems = itemsToPersist.size,
             insertedCount = insertedCount,
             duplicateCount = duplicateCount,
-            keyWasActive = keyWasActive
+            keyWasActive = keyWasActive,
+            insertedEntities = insertedEntities
         )
     }
 
@@ -529,8 +589,9 @@ class NotificationRepository(
             val logs = diagnosticLogDao.getCount()
             val groups = discoveredGroupDao?.getTotalCount() ?: 0
             val selected = discoveredGroupDao?.getSelectedCount() ?: 0
+            val academicCount = academicItemDao?.getCount() ?: 0
             statsDao.getStats()
-            "Healthy · SQLite WAL ($stored stored, $selected/$groups groups, $logs logs)"
+            "Healthy · SQLite WAL ($stored stored, $selected/$groups groups, $academicCount academic, $logs logs)"
         }.getOrElse { err ->
             "Error (${DiagnosticSanitizer.sanitizeThrowable(err)})"
         }
@@ -624,13 +685,317 @@ class NotificationRepository(
     }
 
     suspend fun clearAllCapturedData() {
+        clearCapturedWhatsAppData()
+    }
+
+    /**
+     * Clears captured WhatsApp notification history, diagnostic logs, counters, and dry-run stats
+     * while preserving discovered groups and all academic items (manual and extracted) along with
+     * their authoritative source records.
+     */
+    suspend fun clearCapturedWhatsAppData() {
         writeMutex.withLock {
             runInTransaction {
+                academicSourceRecordDao?.detachFromCapturedNotifications()
                 notificationDao.deleteAll()
                 diagnosticLogDao.deleteAll()
                 statsDao.reset()
             }
             whitelistDryRunStorage?.clearAll()
+        }
+    }
+
+    /**
+     * Explicitly destructive operation that deletes all academic items, source links, and
+     * authoritative source records. Preserves discovered groups, captured notification history,
+     * and diagnostic logs.
+     */
+    suspend fun clearAllAcademicData() {
+        val itemDao = academicItemDao ?: return
+        val sourceDao = academicSourceRecordDao ?: return
+        val linkDao = academicItemSourceDao ?: return
+        writeMutex.withLock {
+            runInTransaction {
+                linkDao.deleteAll()
+                itemDao.deleteAll()
+                sourceDao.deleteAll()
+                addDiagnosticLogInternal(
+                    DiagnosticLevel.INFO,
+                    "AcademicRepo",
+                    "Cleared all academic items and source records via explicit destructive action"
+                )
+            }
+        }
+    }
+
+    suspend fun runHistoricalAcademicBackfill(
+        legacyCompletedNotificationIds: Set<Long> = emptySet(),
+        timezoneId: String = ZoneId.systemDefault().id
+    ): AcademicBackfillResult {
+        val processor = academicProcessor ?: return AcademicBackfillResult()
+        val gDao = discoveredGroupDao ?: return AcademicBackfillResult()
+        return writeMutex.withLock {
+            var result = AcademicBackfillResult()
+            runInTransaction {
+                val selectedNormalized = gDao.getSelected()
+                    .map { it.normalizedName }
+                    .filter { it.isNotBlank() }
+                    .toSet()
+                val chronological = notificationDao.getAllChronological()
+                result = processor.backfillEligibleNotifications(
+                    notificationsChronological = chronological,
+                    selectedGroupNormalizedNames = selectedNormalized,
+                    legacyCompletedNotificationIds = legacyCompletedNotificationIds,
+                    timezoneId = timezoneId
+                )
+                addDiagnosticLogInternal(
+                    DiagnosticLevel.INFO,
+                    "AcademicBackfill",
+                    "Backfill finished scanned=${result.scannedNotifications} eligible=${result.eligibleNotifications} " +
+                        "skipped=${result.skippedIneligible} created=${result.createdItems} updated=${result.updatedItems} " +
+                        "corroborated=${result.corroboratedItems} migratedDone=${result.migratedCompletions}"
+                )
+            }
+            result
+        }
+    }
+
+    suspend fun toggleAcademicItemCompleted(itemId: Long) {
+        val itemDao = academicItemDao ?: return
+        writeMutex.withLock {
+            runInTransaction {
+                val existing = itemDao.getById(itemId) ?: return@runInTransaction
+                val now = System.currentTimeMillis()
+                val nextStatus = if (existing.statusEnum() == AcademicItemStatus.COMPLETED) {
+                    AcademicItemStatus.ACTIVE
+                } else {
+                    AcademicItemStatus.COMPLETED
+                }
+                val completedAt = if (nextStatus == AcademicItemStatus.COMPLETED) now else null
+                itemDao.updateStatus(
+                    id = itemId,
+                    status = nextStatus.name,
+                    completedAt = completedAt,
+                    updatedAt = now,
+                    isUserEdited = true,
+                    editedMask = existing.userEditedFieldsMask or AcademicEditedFieldMask.STATUS
+                )
+            }
+        }
+    }
+
+    suspend fun markAcademicItemReviewed(itemId: Long) {
+        val itemDao = academicItemDao ?: return
+        writeMutex.withLock {
+            itemDao.markReviewed(itemId, System.currentTimeMillis())
+        }
+    }
+
+    suspend fun createManualAcademicItem(
+        title: String,
+        itemType: AcademicItemType,
+        courseOrGroupName: String = "Manual",
+        details: String? = null,
+        dueDateLocal: String? = null,
+        dueTimeLocal: String? = null,
+        dueDateKind: DueDateKind = when {
+            dueDateLocal != null && dueTimeLocal != null -> DueDateKind.DATE_AND_TIME
+            dueDateLocal != null -> DueDateKind.DATE_ONLY
+            else -> DueDateKind.NONE
+        },
+        priority: AcademicPriority = AcademicPriority.MEDIUM,
+        isActionableTask: Boolean = itemType.isActionableByDefault
+    ): Long {
+        val itemDao = academicItemDao ?: return -1L
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) return -1L
+        val now = System.currentTimeMillis()
+        val cleanCourse = courseOrGroupName.trim().ifEmpty { "Manual" }
+        val normalizedCourse = WhatsAppGroupWhitelist.normalizeGroupTitle(cleanCourse).ifEmpty { "manual" }
+        val manualDedupKey = sha256("MANUAL|$normalizedCourse|$cleanTitle|$now")
+        return writeMutex.withLock {
+            itemDao.insertIgnore(
+                AcademicItemEntity(
+                    dedupKey = manualDedupKey,
+                    originType = AcademicItemOrigin.USER_MANUAL.name,
+                    primarySourceRecordId = null,
+                    itemType = itemType.name,
+                    isActionableTask = isActionableTask,
+                    title = cleanTitle,
+                    details = details?.trim()?.takeIf { it.isNotEmpty() },
+                    courseOrGroupName = cleanCourse,
+                    groupNormalizedName = normalizedCourse,
+                    dueDateLocal = dueDateLocal,
+                    dueTimeLocal = dueTimeLocal,
+                    dueDateKind = dueDateKind.name,
+                    priority = priority.name,
+                    status = AcademicItemStatus.ACTIVE.name,
+                    confidence = AcademicConfidence.HIGH.name,
+                    needsReview = false,
+                    reviewReason = null,
+                    isUserEdited = true,
+                    userEditedFieldsMask = AcademicEditedFieldMask.TITLE or
+                        AcademicEditedFieldMask.ITEM_TYPE or
+                        AcademicEditedFieldMask.DUE_DATE or
+                        AcademicEditedFieldMask.PRIORITY or
+                        AcademicEditedFieldMask.STATUS or
+                        AcademicEditedFieldMask.COURSE,
+                    extractorId = "user_manual",
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+        }
+    }
+
+    suspend fun updateAcademicItemManual(
+        itemId: Long,
+        title: String? = null,
+        details: String? = null,
+        updateDetails: Boolean = false,
+        itemType: AcademicItemType? = null,
+        isActionableTask: Boolean? = null,
+        dueDateLocal: String? = null,
+        dueTimeLocal: String? = null,
+        dueDateKind: DueDateKind? = null,
+        updateDueDate: Boolean = false,
+        priority: AcademicPriority? = null,
+        status: AcademicItemStatus? = null,
+        courseOrGroupName: String? = null
+    ) {
+        val itemDao = academicItemDao ?: return
+        writeMutex.withLock {
+            runInTransaction {
+                val existing = itemDao.getById(itemId) ?: return@runInTransaction
+                val now = System.currentTimeMillis()
+                var mask = existing.userEditedFieldsMask
+
+                val nextTitle = title?.trim()?.takeIf { it.isNotEmpty() }?.also {
+                    mask = mask or AcademicEditedFieldMask.TITLE
+                } ?: existing.title
+
+                val nextDetails = if (updateDetails) {
+                    mask = mask or AcademicEditedFieldMask.DETAILS
+                    details?.trim()?.takeIf { it.isNotEmpty() }
+                } else {
+                    existing.details
+                }
+
+                val nextType = itemType?.also {
+                    mask = mask or AcademicEditedFieldMask.ITEM_TYPE
+                }?.name ?: existing.itemType
+
+                val nextActionable = isActionableTask?.also {
+                    mask = mask or AcademicEditedFieldMask.ACTIONABLE
+                } ?: existing.isActionableTask
+
+                val nextDueDate = if (updateDueDate) {
+                    mask = mask or AcademicEditedFieldMask.DUE_DATE
+                    dueDateLocal
+                } else {
+                    existing.dueDateLocal
+                }
+                val nextDueTime = if (updateDueDate) dueTimeLocal else existing.dueTimeLocal
+                val nextDueKind = if (updateDueDate) {
+                    (dueDateKind ?: when {
+                        dueDateLocal != null && dueTimeLocal != null -> DueDateKind.DATE_AND_TIME
+                        dueDateLocal != null -> DueDateKind.DATE_ONLY
+                        else -> DueDateKind.NONE
+                    }).name
+                } else {
+                    existing.dueDateKind
+                }
+
+                val nextPriority = priority?.also {
+                    mask = mask or AcademicEditedFieldMask.PRIORITY
+                }?.name ?: existing.priority
+
+                val nextStatus = status?.also {
+                    mask = mask or AcademicEditedFieldMask.STATUS
+                }?.name ?: existing.status
+
+                val nextCompletedAt = when (status) {
+                    AcademicItemStatus.COMPLETED -> existing.completedAt ?: now
+                    null -> existing.completedAt
+                    else -> null
+                }
+
+                val nextCourse = courseOrGroupName?.trim()?.takeIf { it.isNotEmpty() }?.also {
+                    mask = mask or AcademicEditedFieldMask.COURSE
+                } ?: existing.courseOrGroupName
+
+                val nextGroupNormalized = if (courseOrGroupName != null) {
+                    WhatsAppGroupWhitelist.normalizeGroupTitle(nextCourse).ifEmpty { existing.groupNormalizedName }
+                } else {
+                    existing.groupNormalizedName
+                }
+
+                itemDao.update(
+                    existing.copy(
+                        title = nextTitle,
+                        details = nextDetails,
+                        itemType = nextType,
+                        isActionableTask = nextActionable,
+                        dueDateLocal = nextDueDate,
+                        dueTimeLocal = nextDueTime,
+                        dueDateKind = nextDueKind,
+                        priority = nextPriority,
+                        status = nextStatus,
+                        completedAt = nextCompletedAt,
+                        courseOrGroupName = nextCourse,
+                        groupNormalizedName = nextGroupNormalized,
+                        needsReview = false,
+                        reviewReason = null,
+                        isUserEdited = true,
+                        userEditedFieldsMask = mask,
+                        updatedAt = now
+                    )
+                )
+            }
+        }
+    }
+
+    suspend fun deleteAcademicItem(itemId: Long): Int {
+        val itemDao = academicItemDao ?: return 0
+        return writeMutex.withLock {
+            itemDao.deleteItemAndCleanupOrphans(itemId)
+        }
+    }
+
+    private suspend fun processAcademicEntitiesSafelyLocked(
+        entities: List<CapturedNotificationEntity>,
+        source: String
+    ) {
+        val processor = academicProcessor ?: return
+        runCatching {
+            var created = 0
+            var updated = 0
+            var corroborated = 0
+            runInTransaction {
+                for (entity in entities) {
+                    val res = processor.processCapturedNotification(entity, timezoneId = defaultTimezoneId)
+                    created += res.createdItemIds.size
+                    updated += res.updatedItemIds.size
+                    corroborated += res.corroboratedItemIds.size
+                }
+            }
+            if (created > 0 || updated > 0 || corroborated > 0) {
+                addDiagnosticLogInternal(
+                    DiagnosticLevel.INFO,
+                    "AcademicProcessor",
+                    "[$source] processed=${entities.size} created=$created updated=$updated corroborated=$corroborated"
+                )
+            }
+        }.onFailure { err ->
+            val errName = DiagnosticSanitizer.sanitizeThrowable(err)
+            Log.w("MyUniGroups/Academic", "Academic extraction skipped due to error=$errName")
+            runCatching {
+                addDiagnosticLogInternal(
+                    DiagnosticLevel.WARN,
+                    "AcademicProcessor",
+                    "[$source] Academic extraction failed safely error=$errName"
+                )
+            }
         }
     }
 
@@ -659,7 +1024,8 @@ class NotificationRepository(
         val totalItems: Int,
         val insertedCount: Int,
         val duplicateCount: Int,
-        val keyWasActive: Boolean
+        val keyWasActive: Boolean,
+        val insertedEntities: List<CapturedNotificationEntity> = emptyList()
     )
 
     companion object {

@@ -22,6 +22,9 @@ interface CapturedNotificationDao {
     @Query("SELECT * FROM captured_notifications ORDER BY notificationTimestamp DESC, id DESC")
     fun observeAll(): Flow<List<CapturedNotificationEntity>>
 
+    @Query("SELECT * FROM captured_notifications ORDER BY notificationTimestamp ASC, id ASC")
+    suspend fun getAllChronological(): List<CapturedNotificationEntity>
+
     @Query("SELECT * FROM captured_notifications WHERE id = :id LIMIT 1")
     fun observeById(id: Long): Flow<CapturedNotificationEntity?>
 
