@@ -377,15 +377,15 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
 
     internal fun extractDateInfo(text: String, anchorDate: LocalDate): ExtractedDateInfo {
         val lower = text.lowercase(Locale.ROOT)
-        val timeMatch = extractExplicitTime(lower)
-        val dueTimeLocal = timeMatch?.first
-        val rawTimeText = timeMatch?.second
+        val timeInfo = extractTimeInfo(lower)
+        val dueTimeLocal = timeInfo.dueTimeLocal
+        val rawTimeText = timeInfo.rawTimeText
 
         // 1. ISO date YYYY-MM-DD
         isoDateRegex.find(text)?.let { m ->
             val parsed = runCatching { LocalDate.parse(m.value) }.getOrNull()
             if (parsed != null) {
-                return buildResolvedDate(parsed, dueTimeLocal, combineRaw(m.value, rawTimeText))
+                return buildResolvedDate(parsed, timeInfo, m.value)
             }
         }
 
@@ -396,7 +396,7 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             val explicitYear = m.groupValues[3].toIntOrNull()
             val parsed = resolveDayMonthYear(day, month, explicitYear, anchorDate)
             if (parsed != null) {
-                return buildResolvedDate(parsed, dueTimeLocal, combineRaw(m.value, rawTimeText))
+                return buildResolvedDate(parsed, timeInfo, m.value)
             }
         }
         monthDayRegex.find(lower)?.let { m ->
@@ -405,7 +405,7 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             val explicitYear = m.groupValues[3].toIntOrNull()
             val parsed = resolveDayMonthYear(day, month, explicitYear, anchorDate)
             if (parsed != null) {
-                return buildResolvedDate(parsed, dueTimeLocal, combineRaw(m.value, rawTimeText))
+                return buildResolvedDate(parsed, timeInfo, m.value)
             }
         }
 
@@ -423,17 +423,17 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
                 if (a in 13..31 && b in 1..12) {
                     val parsed = runCatching { LocalDate.of(year, b, a) }.getOrNull()
                     if (parsed != null) {
-                        return buildResolvedDate(parsed, dueTimeLocal, combineRaw(m.value, rawTimeText))
+                        return buildResolvedDate(parsed, timeInfo, m.value)
                     }
                 } else if (b in 13..31 && a in 1..12) {
                     val parsed = runCatching { LocalDate.of(year, a, b) }.getOrNull()
                     if (parsed != null) {
-                        return buildResolvedDate(parsed, dueTimeLocal, combineRaw(m.value, rawTimeText))
+                        return buildResolvedDate(parsed, timeInfo, m.value)
                     }
                 } else if (a == b && a in 1..12) {
                     val parsed = runCatching { LocalDate.of(year, a, a) }.getOrNull()
                     if (parsed != null) {
-                        return buildResolvedDate(parsed, dueTimeLocal, combineRaw(m.value, rawTimeText))
+                        return buildResolvedDate(parsed, timeInfo, m.value)
                     }
                 } else if (a in 1..12 && b in 1..12) {
                     return ExtractedDateInfo(
@@ -450,10 +450,10 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         // 4. Clear short-horizon relatives: today, tonight, tomorrow
         if (Regex("\\b(today|tonight)\\b").containsMatchIn(lower)) {
             val raw = Regex("\\b(today|tonight)\\b").find(lower)!!.value
-            return buildResolvedDate(anchorDate, dueTimeLocal, combineRaw(raw, rawTimeText))
+            return buildResolvedDate(anchorDate, timeInfo, raw)
         }
         if (Regex("\\btomorrow\\b").containsMatchIn(lower)) {
-            return buildResolvedDate(anchorDate.plusDays(1), dueTimeLocal, combineRaw("tomorrow", rawTimeText))
+            return buildResolvedDate(anchorDate.plusDays(1), timeInfo, "tomorrow")
         }
 
         // 5. Ambiguous "next <weekday>" — never guess between this coming week vs following week
@@ -496,12 +496,12 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
                 while (candidate.dayOfWeek != targetDow) {
                     candidate = candidate.plusDays(1)
                 }
-                return buildResolvedDate(candidate, dueTimeLocal, combineRaw(m.value, rawTimeText))
+                return buildResolvedDate(candidate, timeInfo, m.value)
             }
         }
 
-        // 8. Time mentioned without any date -> do not fabricate a date
-        if (dueTimeLocal != null) {
+        // 8. Time or midnight mentioned without any date -> do not fabricate a date or time
+        if (dueTimeLocal != null || rawTimeText != null) {
             return ExtractedDateInfo(
                 dueDateLocal = null,
                 dueTimeLocal = dueTimeLocal,
@@ -516,15 +516,16 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
 
     private fun buildResolvedDate(
         date: LocalDate,
-        dueTimeLocal: String?,
-        rawText: String?
+        timeInfo: TimeExtractionResult,
+        dateRawText: String
     ): ExtractedDateInfo {
+        val rawCombined = combineRaw(dateRawText, timeInfo.rawTimeText)
         return ExtractedDateInfo(
             dueDateLocal = date.toString(),
-            dueTimeLocal = dueTimeLocal,
-            dueDateKind = if (dueTimeLocal != null) DueDateKind.DATE_AND_TIME else DueDateKind.DATE_ONLY,
-            dueTextRaw = rawText,
-            reviewReason = null
+            dueTimeLocal = timeInfo.dueTimeLocal,
+            dueDateKind = if (timeInfo.dueTimeLocal != null) DueDateKind.DATE_AND_TIME else DueDateKind.DATE_ONLY,
+            dueTextRaw = rawCombined,
+            reviewReason = if (timeInfo.hasAmbiguousMidnight) AcademicReviewReason.AMBIGUOUS_RELATIVE_DATE else null
         )
     }
 
@@ -536,7 +537,7 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         }
     }
 
-    private fun extractExplicitTime(lower: String): Pair<String, String>? {
+    private fun extractTimeInfo(lower: String): TimeExtractionResult {
         amPmTimeRegex.find(lower)?.let { m ->
             val rawHour = m.groupValues[1].toIntOrNull() ?: return@let
             val minute = m.groupValues[2].takeIf { it.isNotBlank() }?.toIntOrNull() ?: 0
@@ -548,23 +549,37 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
                     meridiem == "pm" && rawHour == 12 -> 12
                     else -> rawHour + 12
                 }
-                return String.format(Locale.ROOT, "%02d:%02d", hour24, minute) to m.value
+                return TimeExtractionResult(
+                    dueTimeLocal = String.format(Locale.ROOT, "%02d:%02d", hour24, minute),
+                    rawTimeText = m.value
+                )
             }
         }
-        if (Regex("\\bmidnight\\b").containsMatchIn(lower)) {
-            return "23:59" to "midnight"
-        }
         if (Regex("\\bnoon\\b").containsMatchIn(lower)) {
-            return "12:00" to "noon"
+            return TimeExtractionResult(dueTimeLocal = "12:00", rawTimeText = "noon")
         }
         twentyFourHourTimeRegex.find(lower)?.let { m ->
             val h = m.groupValues[1].toIntOrNull() ?: return@let
             val min = m.groupValues[2].toIntOrNull() ?: return@let
             if (h in 0..23 && min in 0..59) {
-                return String.format(Locale.ROOT, "%02d:%02d", h, min) to m.value
+                return TimeExtractionResult(
+                    dueTimeLocal = String.format(Locale.ROOT, "%02d:%02d", h, min),
+                    rawTimeText = m.value
+                )
             }
         }
-        return null
+        if (Regex("\\bmidnight\\b").containsMatchIn(lower)) {
+            // Never fabricate 23:59 for "midnight". Only treat end-of-day as unambiguous when
+            // wording explicitly establishes night/end-of-day on the stated date (e.g. "tonight at midnight",
+            // "18 Dec night at midnight", "end of 18 Dec midnight"); otherwise flag for user review.
+            val clearEndOfDay = clearEndOfDayMidnightContextRegex.containsMatchIn(lower)
+            return TimeExtractionResult(
+                dueTimeLocal = null,
+                rawTimeText = "midnight",
+                hasAmbiguousMidnight = !clearEndOfDay
+            )
+        }
+        return TimeExtractionResult(dueTimeLocal = null, rawTimeText = null)
     }
 
     private fun resolveDayMonthYear(
@@ -654,6 +669,12 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
     private data class AttachmentInfo(
         val textWithoutAttachmentTags: String,
         val hasImageOrDocAttachment: Boolean
+    )
+
+    private data class TimeExtractionResult(
+        val dueTimeLocal: String?,
+        val rawTimeText: String?,
+        val hasAmbiguousMidnight: Boolean = false
     )
 
     companion object {
@@ -794,5 +815,9 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             RegexOption.IGNORE_CASE
         )
         private val twentyFourHourTimeRegex = Regex("\\b([01]?\\d|2[0-3]):([0-5]\\d)\\b")
+        private val clearEndOfDayMidnightContextRegex = Regex(
+            "\\b(?:tonight|night|end\\s+of(?:\\s+the)?\\s+day|end\\s+of)\\b",
+            RegexOption.IGNORE_CASE
+        )
     }
 }

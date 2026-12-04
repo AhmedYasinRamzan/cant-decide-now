@@ -187,6 +187,67 @@ class WhatsAppStage2AcademicEngineTest {
     }
 
     @Test
+    fun `midnight is never fabricated as 23_59 and distinguishes ambiguous, clear end-of-day, dateless, and explicit clock times`() = runBlocking {
+        // 1. Midnight with an explicit date but ambiguous start-vs-end interpretation -> preserve raw phrase, no fabricated time, flag for review
+        val ambiguousDateMidnight = extractor.extract(
+            makeInput("Assignment 7 due 18 Dec at midnight")
+        ).candidates.single()
+        assertEquals("2026-12-18", ambiguousDateMidnight.dateInfo.dueDateLocal)
+        assertNull(ambiguousDateMidnight.dateInfo.dueTimeLocal)
+        assertEquals(DueDateKind.DATE_ONLY, ambiguousDateMidnight.dateInfo.dueDateKind)
+        assertTrue(ambiguousDateMidnight.dateInfo.dueTextRaw.orEmpty().contains("midnight", ignoreCase = true))
+        assertTrue(ambiguousDateMidnight.needsReview)
+        assertEquals(AcademicReviewReason.AMBIGUOUS_RELATIVE_DATE, ambiguousDateMidnight.reviewReason)
+
+        // 2. Midnight at the end of a stated deadline date where context clearly establishes end-of-day
+        val clearTonightMidnight = extractor.extract(
+            makeInput("Assignment 8 due tonight at midnight")
+        ).candidates.single()
+        assertEquals("2026-12-04", clearTonightMidnight.dateInfo.dueDateLocal)
+        assertNull(clearTonightMidnight.dateInfo.dueTimeLocal)
+        assertEquals(DueDateKind.DATE_ONLY, clearTonightMidnight.dateInfo.dueDateKind)
+        assertTrue(clearTonightMidnight.dateInfo.dueTextRaw.orEmpty().contains("midnight", ignoreCase = true))
+        assertFalse(clearTonightMidnight.needsReview)
+
+        val clearDateNightMidnight = extractor.extract(
+            makeInput("Assignment 8 due 18 Dec night at midnight")
+        ).candidates.single()
+        assertEquals("2026-12-18", clearDateNightMidnight.dateInfo.dueDateLocal)
+        assertNull(clearDateNightMidnight.dateInfo.dueTimeLocal)
+        assertEquals(DueDateKind.DATE_ONLY, clearDateNightMidnight.dateInfo.dueDateKind)
+        assertTrue(clearDateNightMidnight.dateInfo.dueTextRaw.orEmpty().contains("midnight", ignoreCase = true))
+        assertFalse(clearDateNightMidnight.needsReview)
+
+        // 3. Midnight without a date -> no fabricated date or time, flagged MISSING_DUE_DATE
+        val datelessMidnight = extractor.extract(
+            makeInput("Assignment 9 due at midnight")
+        ).candidates.single()
+        assertNull(datelessMidnight.dateInfo.dueDateLocal)
+        assertNull(datelessMidnight.dateInfo.dueTimeLocal)
+        assertEquals(DueDateKind.AMBIGUOUS_TEXT_ONLY, datelessMidnight.dateInfo.dueDateKind)
+        assertEquals("midnight", datelessMidnight.dateInfo.dueTextRaw)
+        assertTrue(datelessMidnight.needsReview)
+        assertEquals(AcademicReviewReason.MISSING_DUE_DATE, datelessMidnight.reviewReason)
+
+        // 4. Existing explicit clock time expressions remain exact and unambiguous
+        val explicit1159Pm = extractor.extract(
+            makeInput("Assignment 10 due 18 Dec 11:59 PM")
+        ).candidates.single()
+        assertEquals("2026-12-18", explicit1159Pm.dateInfo.dueDateLocal)
+        assertEquals("23:59", explicit1159Pm.dateInfo.dueTimeLocal)
+        assertEquals(DueDateKind.DATE_AND_TIME, explicit1159Pm.dateInfo.dueDateKind)
+        assertFalse(explicit1159Pm.needsReview)
+
+        val explicit1200Am = extractor.extract(
+            makeInput("Assignment 11 due 18 Dec 12:00 AM")
+        ).candidates.single()
+        assertEquals("2026-12-18", explicit1200Am.dateInfo.dueDateLocal)
+        assertEquals("00:00", explicit1200Am.dateInfo.dueTimeLocal)
+        assertEquals(DueDateKind.DATE_AND_TIME, explicit1200Am.dateInfo.dueDateKind)
+        assertFalse(explicit1200Am.needsReview)
+    }
+
+    @Test
     fun `single compound message produces multiple academic items sharing one authoritative source record`() = runBlocking {
         repository.ensureGroupSelectedForMonitoring("Computer Networks (CS-6)")
 
