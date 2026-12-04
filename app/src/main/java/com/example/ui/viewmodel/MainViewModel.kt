@@ -2,20 +2,36 @@ package com.example.ui.viewmodel
 
 import android.content.ComponentName
 import android.content.Context
+import android.net.Uri
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.data.local.CaptureStatsEntity
 import com.example.data.local.CapturedNotificationEntity
 import com.example.data.local.ChecklistStorage
 import com.example.data.local.DiagnosticLogEntity
+import com.example.data.local.DiscoveredGroupEntity
 import com.example.data.local.SubjectStorage
+import com.example.data.local.TaskCompletionStorage
+import com.example.data.model.AcademicCategory
+import com.example.data.model.AcademicClassifier
+import com.example.data.model.AcademicTaskItem
+import com.example.data.model.CaptureStatus
 import com.example.data.model.DiagnosticLevel
 import com.example.data.model.ListenerStatus
 import com.example.data.model.TestResultState
 import com.example.data.model.VerificationTestItem
+import com.example.data.model.WhitelistDryRunSummary
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import com.example.data.repository.NotificationRepository
+import com.example.diagnostics.DiagnosticAppInfo
+import com.example.diagnostics.DiagnosticExporter
+import com.example.diagnostics.DiagnosticSanitizer
 import com.example.service.ListenerStateTracker
 import com.example.service.WhatsAppNotificationListenerService
 import kotlinx.coroutines.flow.Flow
@@ -35,29 +51,77 @@ enum class NotificationFilter {
     HIDDEN_PREVIEW
 }
 
+enum class DiagnosticLogFilter(val label: String) {
+    ALL("All"),
+    INFO("Info"),
+    WARN("Warning"),
+    ERROR("Error")
+}
+
 data class DashboardUiState(
     val allNotifications: List<CapturedNotificationEntity> = emptyList(),
     val filteredNotifications: List<CapturedNotificationEntity> = emptyList(),
     val stats: CaptureStatsEntity = CaptureStatsEntity(),
     val uniqueMessagesCount: Int = 0,
+    val todayCapturedCount: Int = 0,
     val listenerStatus: ListenerStatus = ListenerStatus(),
     val searchQuery: String = "",
     val selectedFilter: NotificationFilter = NotificationFilter.ALL,
+    val selectedAcademicCategory: AcademicCategory? = null,
     val subjects: List<String> = emptyList(),
-    val selectedSubject: String? = null
+    val selectedSubject: String? = null,
+    val academicTasks: List<AcademicTaskItem> = emptyList(),
+    val discoveredGroupCount: Int = 0,
+    val selectedGroupCount: Int = 0
 )
+
+data class DeveloperDiagnosticsUiState(
+    val listenerStatus: ListenerStatus = ListenerStatus(),
+    val stats: CaptureStatsEntity = CaptureStatsEntity(),
+    val uniqueStoredCount: Int = 0,
+    val statusCounts: Map<CaptureStatus, Int> = CaptureStatus.entries.associateWith { 0 },
+    val allLogs: List<DiagnosticLogEntity> = emptyList(),
+    val filteredLogs: List<DiagnosticLogEntity> = emptyList(),
+    val selectedLogFilter: DiagnosticLogFilter = DiagnosticLogFilter.ALL,
+    val databaseStatus: String = "Checking…",
+    val lastRefreshedAt: Long? = null,
+    val appVersionName: String = BuildConfig.VERSION_NAME,
+    val appVersionCode: Long = BuildConfig.VERSION_CODE.toLong(),
+    val androidVersion: String = Build.VERSION.RELEASE?.takeIf { it.isNotBlank() } ?: "Unknown",
+    val sdkInt: Int = Build.VERSION.SDK_INT,
+    val manufacturer: String = formatManufacturer(Build.MANUFACTURER),
+    val model: String = Build.MODEL?.takeIf { it.isNotBlank() } ?: "Unknown",
+    val isExporting: Boolean = false,
+    val lastExportMessage: String? = null,
+    val whitelistDryRunSummary: WhitelistDryRunSummary = WhitelistDryRunSummary()
+)
+
+private fun formatManufacturer(raw: String?): String {
+    val cleaned = raw?.trim().orEmpty()
+    if (cleaned.isEmpty()) return "Unknown"
+    return cleaned.replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase() else ch.toString() }
+}
 
 class MainViewModel(
     private val repository: NotificationRepository,
     private val listenerStateTracker: ListenerStateTracker,
     private val checklistStorage: ChecklistStorage? = null,
-    private val subjectStorage: SubjectStorage? = null
+    private val subjectStorage: SubjectStorage? = null,
+    private val taskCompletionStorage: TaskCompletionStorage? = null
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
     private val selectedFilter = MutableStateFlow(NotificationFilter.ALL)
+    private val selectedAcademicCategory = MutableStateFlow<AcademicCategory?>(null)
     private val _subjects = MutableStateFlow(subjectStorage?.loadSubjects().orEmpty())
     private val _selectedSubject = MutableStateFlow<String?>(null)
+    private val _completedTaskIds = MutableStateFlow(taskCompletionStorage?.loadCompletedIds().orEmpty())
+
+    private val _selectedLogFilter = MutableStateFlow(DiagnosticLogFilter.ALL)
+    private val _databaseStatus = MutableStateFlow("Checking…")
+    private val _lastRefreshedAt = MutableStateFlow<Long?>(null)
+    private val _isExporting = MutableStateFlow(false)
+    private val _lastExportMessage = MutableStateFlow<String?>(null)
 
     private val _testChecklist = MutableStateFlow(loadInitialChecklist())
     val testChecklist: StateFlow<List<VerificationTestItem>> = _testChecklist.asStateFlow()
@@ -69,30 +133,46 @@ class MainViewModel(
             initialValue = emptyList()
         )
 
+    val discoveredGroups: StateFlow<List<DiscoveredGroupEntity>> = repository.discoveredGroups
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
     private val queryAndFilter = combine(
         searchQuery,
         selectedFilter,
+        selectedAcademicCategory,
         _subjects,
         _selectedSubject
-    ) { query, filter, subjects, selectedSubject ->
-        FilterState(query, filter, subjects, selectedSubject)
+    ) { query, filter, academicCategory, subjects, selectedSubject ->
+        FilterState(query, filter, academicCategory, subjects, selectedSubject)
     }
 
     private val baseData = combine(
         repository.capturedNotifications,
         repository.captureStats,
         repository.uniqueMessageCount,
-        listenerStateTracker.status
-    ) { notifications, stats, uniqueCount, listenerStatus ->
-        BaseSnapshot(notifications, stats, uniqueCount, listenerStatus)
+        listenerStateTracker.status,
+        _completedTaskIds
+    ) { notifications, stats, uniqueCount, listenerStatus, completedTaskIds ->
+        BaseSnapshot(notifications, stats, uniqueCount, listenerStatus, completedTaskIds)
     }
 
     val dashboardUiState: StateFlow<DashboardUiState> = combine(
         baseData,
-        queryAndFilter
-    ) { base, filterState ->
+        queryAndFilter,
+        repository.discoveredGroups
+    ) { base, filterState, groups ->
         val trimmed = filterState.query.trim().lowercase()
         val subjectTerm = filterState.selectedSubject?.trim()?.lowercase()
+        val today = LocalDate.now()
+        val zoneId = ZoneId.systemDefault()
+        val todayCount = base.notifications.count { item ->
+            val ts = if (item.notificationTimestamp > 0L) item.notificationTimestamp else item.capturedAt
+            ts > 0L && Instant.ofEpochMilli(ts).atZone(zoneId).toLocalDate() == today
+        }
         val filtered = base.notifications.filter { item ->
             val matchesFilter = when (filterState.filter) {
                 NotificationFilter.ALL -> true
@@ -100,6 +180,8 @@ class MainViewModel(
                 NotificationFilter.BUNDLED_ONLY -> item.isMultipleMessages
                 NotificationFilter.HIDDEN_PREVIEW -> item.isHiddenPreview
             }
+            val matchesAcademic = filterState.academicCategory == null ||
+                AcademicClassifier.classify(item) == filterState.academicCategory
             val matchesSubject = subjectTerm.isNullOrEmpty() ||
                 item.groupOrConversationName.lowercase().contains(subjectTerm) ||
                 item.senderName.lowercase().contains(subjectTerm) ||
@@ -108,25 +190,95 @@ class MainViewModel(
                 item.groupOrConversationName.lowercase().contains(trimmed) ||
                 item.senderName.lowercase().contains(trimmed) ||
                 item.messageText.lowercase().contains(trimmed)
-            matchesFilter && matchesSubject && matchesQuery
+            matchesFilter && matchesAcademic && matchesSubject && matchesQuery
         }
+
+        val tasks = AcademicClassifier.extractAcademicTasks(
+            notifications = base.notifications,
+            completedIds = base.completedTaskIds
+        )
 
         DashboardUiState(
             allNotifications = base.notifications,
             filteredNotifications = filtered,
             stats = base.stats,
             uniqueMessagesCount = base.uniqueCount,
+            todayCapturedCount = todayCount,
             listenerStatus = base.listenerStatus,
             searchQuery = filterState.query,
             selectedFilter = filterState.filter,
+            selectedAcademicCategory = filterState.academicCategory,
             subjects = filterState.subjects,
-            selectedSubject = filterState.selectedSubject
+            selectedSubject = filterState.selectedSubject,
+            academicTasks = tasks,
+            discoveredGroupCount = groups.size,
+            selectedGroupCount = groups.count { it.isSelected }
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = DashboardUiState()
     )
+
+    private val diagMetricsFlow = combine(
+        baseData,
+        repository.statusBreakdown,
+        diagnosticLogs,
+        _selectedLogFilter
+    ) { base, statusBreakdown, logs, logFilter ->
+        DiagMetricsSnapshot(
+            listenerStatus = base.listenerStatus,
+            stats = base.stats,
+            uniqueStoredCount = base.uniqueCount,
+            statusCounts = statusBreakdown,
+            logs = logs,
+            logFilter = logFilter
+        )
+    }
+
+    private val diagRuntimeFlow = combine(
+        _databaseStatus,
+        _lastRefreshedAt,
+        _isExporting,
+        _lastExportMessage,
+        repository.whitelistDryRunSummary
+    ) { dbStatus, lastRefreshedAt, isExporting, lastExportMessage, dryRunSummary ->
+        DiagRuntimeSnapshot(dbStatus, lastRefreshedAt, isExporting, lastExportMessage, dryRunSummary)
+    }
+
+    val developerDiagnosticsUiState: StateFlow<DeveloperDiagnosticsUiState> = combine(
+        diagMetricsFlow,
+        diagRuntimeFlow
+    ) { metrics, runtime ->
+        val filtered = when (metrics.logFilter) {
+            DiagnosticLogFilter.ALL -> metrics.logs
+            DiagnosticLogFilter.INFO -> metrics.logs.filter { it.level == DiagnosticLevel.INFO.name }
+            DiagnosticLogFilter.WARN -> metrics.logs.filter { it.level == DiagnosticLevel.WARN.name }
+            DiagnosticLogFilter.ERROR -> metrics.logs.filter { it.level == DiagnosticLevel.ERROR.name }
+        }
+        DeveloperDiagnosticsUiState(
+            listenerStatus = metrics.listenerStatus,
+            stats = metrics.stats,
+            uniqueStoredCount = metrics.uniqueStoredCount,
+            statusCounts = metrics.statusCounts,
+            allLogs = metrics.logs,
+            filteredLogs = filtered,
+            selectedLogFilter = metrics.logFilter,
+            databaseStatus = runtime.dbStatus,
+            lastRefreshedAt = runtime.lastRefreshedAt,
+            isExporting = runtime.isExporting,
+            lastExportMessage = runtime.lastExportMessage,
+            whitelistDryRunSummary = runtime.whitelistDryRunSummary
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = DeveloperDiagnosticsUiState()
+    )
+
+    init {
+        refreshDatabaseHealth()
+    }
 
     fun observeNotificationDetail(id: Long): Flow<CapturedNotificationEntity?> =
         repository.observeNotificationById(id)
@@ -137,6 +289,22 @@ class MainViewModel(
 
     fun onFilterSelected(filter: NotificationFilter) {
         selectedFilter.value = filter
+    }
+
+    fun onAcademicCategorySelected(category: AcademicCategory?) {
+        selectedAcademicCategory.value = if (selectedAcademicCategory.value == category) null else category
+    }
+
+    fun toggleTaskCompleted(notificationId: Long) {
+        _completedTaskIds.update { current ->
+            val next = if (current.contains(notificationId)) {
+                current - notificationId
+            } else {
+                current + notificationId
+            }
+            taskCompletionStorage?.saveCompletedIds(next)
+            next
+        }
     }
 
     fun onSubjectSelected(subject: String?) {
@@ -170,6 +338,22 @@ class MainViewModel(
         }
     }
 
+    fun onDiagnosticLogFilterSelected(filter: DiagnosticLogFilter) {
+        _selectedLogFilter.value = filter
+    }
+
+    fun refreshDatabaseHealth() {
+        viewModelScope.launch {
+            _databaseStatus.value = repository.checkDatabaseHealth()
+            _lastRefreshedAt.value = System.currentTimeMillis()
+        }
+    }
+
+    fun refreshDiagnostics(context: Context) {
+        listenerStateTracker.refreshPermissionState(context)
+        refreshDatabaseHealth()
+    }
+
     fun refreshListenerStatus(context: Context, requestRebindIfNeeded: Boolean = true) {
         listenerStateTracker.refreshPermissionState(context)
         val status = listenerStateTracker.status.value
@@ -201,6 +385,71 @@ class MainViewModel(
         }
     }
 
+    fun exportDiagnosticsToUri(context: Context, uri: Uri) {
+        if (_isExporting.value) return
+        _isExporting.value = true
+        viewModelScope.launch {
+            try {
+                listenerStateTracker.refreshPermissionState(context)
+                val listenerSnapshot = listenerStateTracker.status.value
+                val payload = repository.buildDiagnosticExportPayload { dbStatus ->
+                    _databaseStatus.value = dbStatus
+                    DiagnosticAppInfo(
+                        applicationId = BuildConfig.APPLICATION_ID,
+                        appVersionName = BuildConfig.VERSION_NAME,
+                        appVersionCode = BuildConfig.VERSION_CODE.toLong(),
+                        androidVersion = Build.VERSION.RELEASE?.takeIf { it.isNotBlank() } ?: "Unknown",
+                        sdkInt = Build.VERSION.SDK_INT,
+                        manufacturer = formatManufacturer(Build.MANUFACTURER),
+                        model = Build.MODEL?.takeIf { it.isNotBlank() } ?: "Unknown",
+                        notificationAccessGranted = listenerSnapshot.isPermissionGranted,
+                        listenerConnected = listenerSnapshot.isServiceConnected,
+                        listenerConnectedAt = listenerSnapshot.connectedAt,
+                        listenerDisconnectedAt = listenerSnapshot.disconnectedAt,
+                        activeWhatsAppShadeCount = listenerSnapshot.activeWhatsAppNotifications,
+                        databaseStatus = dbStatus
+                    )
+                }
+
+                DiagnosticExporter.exportToUri(context, uri, payload)
+                    .onSuccess { exportedEventCount ->
+                        repository.addDiagnosticLog(
+                            DiagnosticLevel.INFO,
+                            "Export",
+                            "Exported sanitized diagnostics ZIP (events=$exportedEventCount, stored=${payload.uniqueStoredNotifications})"
+                        )
+                        _lastExportMessage.value = "Saved diagnostics ZIP ($exportedEventCount events, privacy-redacted)"
+                    }
+                    .onFailure { err ->
+                        val reason = DiagnosticSanitizer.sanitizeThrowable(err)
+                        repository.addDiagnosticLog(
+                            DiagnosticLevel.ERROR,
+                            "Export",
+                            "Diagnostics ZIP export failed: $reason"
+                        )
+                        _lastExportMessage.value = "Export failed: $reason"
+                    }
+            } catch (err: Exception) {
+                val reason = DiagnosticSanitizer.sanitizeThrowable(err)
+                runCatching {
+                    repository.addDiagnosticLog(
+                        DiagnosticLevel.ERROR,
+                        "Export",
+                        "Diagnostics export error: $reason"
+                    )
+                }
+                _lastExportMessage.value = "Export failed: $reason"
+            } finally {
+                _lastRefreshedAt.value = System.currentTimeMillis()
+                _isExporting.value = false
+            }
+        }
+    }
+
+    fun consumeExportMessage() {
+        _lastExportMessage.value = null
+    }
+
     fun deleteNotification(id: Long) {
         viewModelScope.launch {
             repository.deleteNotificationById(id)
@@ -210,15 +459,33 @@ class MainViewModel(
     fun clearAllCapturedData() {
         searchQuery.value = ""
         selectedFilter.value = NotificationFilter.ALL
+        selectedAcademicCategory.value = null
         _selectedSubject.value = null
+        _completedTaskIds.value = emptySet()
+        taskCompletionStorage?.clearAll()
         viewModelScope.launch {
             repository.clearAllCapturedData()
+            _databaseStatus.value = repository.checkDatabaseHealth()
         }
     }
 
     fun clearDiagnosticLogs() {
         viewModelScope.launch {
             repository.clearDiagnosticLogs()
+            _databaseStatus.value = repository.checkDatabaseHealth()
+        }
+    }
+
+    fun resetWhitelistDryRunStats() {
+        viewModelScope.launch {
+            repository.resetWhitelistDryRunStats()
+        }
+    }
+
+    fun setGroupSelected(groupId: Long, selected: Boolean) {
+        viewModelScope.launch {
+            repository.setGroupSelected(groupId, selected)
+            _databaseStatus.value = repository.checkDatabaseHealth()
         }
     }
 
@@ -248,25 +515,51 @@ class MainViewModel(
         val notifications: List<CapturedNotificationEntity>,
         val stats: CaptureStatsEntity,
         val uniqueCount: Int,
-        val listenerStatus: ListenerStatus
+        val listenerStatus: ListenerStatus,
+        val completedTaskIds: Set<Long>
     )
 
     private data class FilterState(
         val query: String,
         val filter: NotificationFilter,
+        val academicCategory: AcademicCategory?,
         val subjects: List<String>,
         val selectedSubject: String?
+    )
+
+    private data class DiagMetricsSnapshot(
+        val listenerStatus: ListenerStatus,
+        val stats: CaptureStatsEntity,
+        val uniqueStoredCount: Int,
+        val statusCounts: Map<CaptureStatus, Int>,
+        val logs: List<DiagnosticLogEntity>,
+        val logFilter: DiagnosticLogFilter
+    )
+
+    private data class DiagRuntimeSnapshot(
+        val dbStatus: String,
+        val lastRefreshedAt: Long?,
+        val isExporting: Boolean,
+        val lastExportMessage: String?,
+        val whitelistDryRunSummary: WhitelistDryRunSummary
     )
 
     class Factory(
         private val repository: NotificationRepository,
         private val listenerStateTracker: ListenerStateTracker,
         private val checklistStorage: ChecklistStorage? = null,
-        private val subjectStorage: SubjectStorage? = null
+        private val subjectStorage: SubjectStorage? = null,
+        private val taskCompletionStorage: TaskCompletionStorage? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return MainViewModel(repository, listenerStateTracker, checklistStorage, subjectStorage) as T
+            return MainViewModel(
+                repository = repository,
+                listenerStateTracker = listenerStateTracker,
+                checklistStorage = checklistStorage,
+                subjectStorage = subjectStorage,
+                taskCompletionStorage = taskCompletionStorage
+            ) as T
         }
     }
 

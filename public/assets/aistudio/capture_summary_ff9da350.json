@@ -1,0 +1,20 @@
+{
+  "totalStoredNotifications": 426,
+  "statusBreakdown": {
+    "NEW": 126,
+    "UPDATED": 39,
+    "MULTI_MESSAGE": 193,
+    "TRUNCATED": 20,
+    "SUMMARY_ONLY": 11,
+    "HIDDEN_PREVIEW": 2,
+    "EMPTY": 1,
+    "UNSUPPORTED_FORMAT": 11,
+    "SYSTEM_STATUS": 23
+  },
+  "categoryBreakdown": {
+    "call": 39,
+    "missed_call": 4,
+    "none": 382,
+    "progress": 1
+  }
+}

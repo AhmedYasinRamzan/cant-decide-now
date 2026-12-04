@@ -9,8 +9,10 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,13 +25,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FactCheck
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,6 +44,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -49,6 +52,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,19 +66,30 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.ui.screens.DiagnosticsScreen
+import com.example.diagnostics.DiagnosticExporter
+import com.example.ui.screens.DeveloperDiagnosticsScreen
+import com.example.ui.screens.GroupManagementScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MessagesScreen
 import com.example.ui.screens.NotificationDetailScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.TasksScreen
 import com.example.ui.screens.TestingGuideScreen
+import com.example.ui.theme.FigmaLine
+import com.example.ui.theme.FigmaMuted
+import com.example.ui.theme.FigmaRed
+import com.example.ui.theme.FigmaSurface
 import com.example.ui.theme.NoticeCaptureTheme
+import com.example.ui.theme.RoseContainer
 import com.example.ui.viewmodel.MainViewModel
 
 object Routes {
     const val ROUTE_HOME = "home"
     const val ROUTE_MESSAGES = "messages"
+    const val ROUTE_TASKS = "tasks"
+    const val ROUTE_GROUPS = "groups"
     const val ROUTE_DIAGNOSTICS = "diagnostics"
+    const val ROUTE_DEVELOPER_DIAGNOSTICS = "developer_diagnostics"
     const val ROUTE_SETTINGS = "settings"
     const val ROUTE_TESTING = "testing"
     const val ROUTE_DETAIL = "detail/{notificationId}"
@@ -109,7 +124,8 @@ class MainActivity : ComponentActivity() {
             repository = app.repository,
             listenerStateTracker = app.listenerStateTracker,
             checklistStorage = app.checklistStorage,
-            subjectStorage = app.subjectStorage
+            subjectStorage = app.subjectStorage,
+            taskCompletionStorage = app.taskCompletionStorage
         )
 
         setContent {
@@ -128,11 +144,21 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshListenerStatus(context, requestRebindIfNeeded = true)
+        viewModel.refreshDatabaseHealth()
     }
 
     val uiState by viewModel.dashboardUiState.collectAsStateWithLifecycle()
-    val logs by viewModel.diagnosticLogs.collectAsStateWithLifecycle()
+    val diagnosticsState by viewModel.developerDiagnosticsUiState.collectAsStateWithLifecycle()
+    val discoveredGroups by viewModel.discoveredGroups.collectAsStateWithLifecycle()
     val checklist by viewModel.testChecklist.collectAsStateWithLifecycle()
+
+    val exportZipLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportDiagnosticsToUri(context, uri)
+        }
+    }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -153,11 +179,11 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
             testTag = "nav_messages_item"
         ),
         TopLevelDestination(
-            route = Routes.ROUTE_DIAGNOSTICS,
-            labelRes = R.string.nav_diagnostics,
-            selectedIcon = Icons.Filled.MonitorHeart,
-            unselectedIcon = Icons.Outlined.MonitorHeart,
-            testTag = "nav_diagnostics_item"
+            route = Routes.ROUTE_TASKS,
+            labelRes = R.string.nav_tasks,
+            selectedIcon = Icons.AutoMirrored.Filled.FactCheck,
+            unselectedIcon = Icons.AutoMirrored.Outlined.FactCheck,
+            testTag = "nav_tasks_item"
         ),
         TopLevelDestination(
             route = Routes.ROUTE_SETTINGS,
@@ -190,9 +216,9 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
             bottomBar = {
                 if (isTopLevel && !useNavRail) {
                     Column {
-                        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                        HorizontalDivider(thickness = 1.dp, color = FigmaLine)
                         NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
+                            containerColor = FigmaSurface.copy(alpha = 0.94f),
                             tonalElevation = 0.dp
                         ) {
                             topDestinations.forEach { dest ->
@@ -210,18 +236,21 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                                     label = {
                                         Text(
                                             text = label,
-                                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontSize = 10.5.sp,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                                            ),
                                             maxLines = 1,
                                             softWrap = false,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                        selectedIconColor = FigmaRed,
+                                        selectedTextColor = FigmaRed,
+                                        indicatorColor = RoseContainer,
+                                        unselectedIconColor = FigmaMuted,
+                                        unselectedTextColor = FigmaMuted
                                     ),
                                     modifier = Modifier.testTag(dest.testTag)
                                 )
@@ -238,7 +267,7 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
             ) {
                 if (isTopLevel && useNavRail) {
                     NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = FigmaSurface
                     ) {
                         topDestinations.forEach { dest ->
                             val selected = currentRoute == dest.route
@@ -255,20 +284,23 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                                 label = {
                                     Text(
                                         text = label,
-                                        style = MaterialTheme.typography.labelMedium
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                                        )
                                     )
                                 },
                                 colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    selectedIconColor = FigmaRed,
+                                    selectedTextColor = FigmaRed,
+                                    indicatorColor = RoseContainer,
+                                    unselectedIconColor = FigmaMuted,
+                                    unselectedTextColor = FigmaMuted
                                 ),
                                 modifier = Modifier.testTag(dest.testTag)
                             )
                         }
                     }
+                    VerticalDivider(thickness = 1.dp, color = FigmaLine)
                 }
 
                 NavHost(
@@ -286,6 +318,9 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                             onOpenAppInfo = { openAppDetailsSettings(context) },
                             onRequestRebind = { viewModel.requestServiceRebind(context) },
                             onViewAllMessages = { navigateToTopLevel(Routes.ROUTE_MESSAGES) },
+                            onOpenTasks = { navigateToTopLevel(Routes.ROUTE_TASKS) },
+                            onOpenGroups = { navController.navigate(Routes.ROUTE_GROUPS) },
+                            onOpenDiagnostics = { navController.navigate(Routes.ROUTE_DEVELOPER_DIAGNOSTICS) },
                             onOpenChecklist = { navController.navigate(Routes.ROUTE_TESTING) },
                             onNotificationClick = { id ->
                                 navController.navigate(Routes.detailRoute(id))
@@ -298,6 +333,7 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                             uiState = uiState,
                             onSearchQueryChange = viewModel::onSearchQueryChanged,
                             onFilterSelected = viewModel::onFilterSelected,
+                            onAcademicCategorySelected = viewModel::onAcademicCategorySelected,
                             onSubjectSelected = viewModel::onSubjectSelected,
                             onAddSubject = viewModel::addSubject,
                             onRemoveSubject = viewModel::removeSubject,
@@ -307,13 +343,30 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                         )
                     }
 
+                    composable(Routes.ROUTE_TASKS) {
+                        TasksScreen(
+                            tasks = uiState.academicTasks,
+                            onToggleCompleted = viewModel::toggleTaskCompleted,
+                            onOpenTaskMessage = { id ->
+                                navController.navigate(Routes.detailRoute(id))
+                            }
+                        )
+                    }
+
                     composable(Routes.ROUTE_DIAGNOSTICS) {
-                        DiagnosticsScreen(
-                            listenerStatus = uiState.listenerStatus,
-                            logs = logs,
+                        DeveloperDiagnosticsScreen(
+                            uiState = diagnosticsState,
                             onOpenNotificationSettings = { openNotificationListenerSettings(context) },
                             onRequestRebind = { viewModel.requestServiceRebind(context) },
-                            onClearLogs = viewModel::clearDiagnosticLogs
+                            onRefresh = { viewModel.refreshDiagnostics(context) },
+                            onSelectLogFilter = viewModel::onDiagnosticLogFilterSelected,
+                            onExportDiagnostics = {
+                                exportZipLauncher.launch(DiagnosticExporter.defaultExportFileName())
+                            },
+                            onClearLogs = viewModel::clearDiagnosticLogs,
+                            onConsumeExportMessage = viewModel::consumeExportMessage,
+                            onResetDryRunStats = viewModel::resetWhitelistDryRunStats,
+                            onBack = { navController.popBackStack() }
                         )
                     }
 
@@ -321,14 +374,80 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                         SettingsScreen(
                             listenerStatus = uiState.listenerStatus,
                             checklist = checklist,
+                            diagnosticEventCount = diagnosticsState.allLogs.size,
+                            uniqueStoredCount = uiState.uniqueMessagesCount,
                             hasCapturedData = uiState.allNotifications.isNotEmpty() ||
                                 uiState.stats.totalNotificationsCaptured > 0 ||
-                                logs.isNotEmpty(),
+                                diagnosticsState.allLogs.isNotEmpty(),
+                            discoveredGroupCount = uiState.discoveredGroupCount,
+                            selectedGroupCount = uiState.selectedGroupCount,
+                            onOpenGroupManagement = {
+                                navController.navigate(Routes.ROUTE_GROUPS)
+                            },
                             onOpenNotificationSettings = { openNotificationListenerSettings(context) },
                             onOpenAppInfo = { openAppDetailsSettings(context) },
                             onRequestRebind = { viewModel.requestServiceRebind(context) },
+                            onOpenDeveloperDiagnostics = {
+                                navController.navigate(Routes.ROUTE_DEVELOPER_DIAGNOSTICS)
+                            },
                             onOpenTestingChecklist = { navController.navigate(Routes.ROUTE_TESTING) },
                             onClearAll = viewModel::clearAllCapturedData
+                        )
+                    }
+
+                    composable(
+                        route = Routes.ROUTE_GROUPS,
+                        enterTransition = {
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                                animationSpec = tween(260)
+                            )
+                        },
+                        exitTransition = {
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                                animationSpec = tween(240)
+                            )
+                        }
+                    ) {
+                        GroupManagementScreen(
+                            discoveredGroups = discoveredGroups,
+                            listenerStatus = uiState.listenerStatus,
+                            onToggleGroupSelection = viewModel::setGroupSelected,
+                            onOpenNotificationSettings = { openNotificationListenerSettings(context) },
+                            onRequestRebind = { viewModel.requestServiceRebind(context) },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(
+                        route = Routes.ROUTE_DEVELOPER_DIAGNOSTICS,
+                        enterTransition = {
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                                animationSpec = tween(260)
+                            )
+                        },
+                        exitTransition = {
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                                animationSpec = tween(240)
+                            )
+                        }
+                    ) {
+                        DeveloperDiagnosticsScreen(
+                            uiState = diagnosticsState,
+                            onOpenNotificationSettings = { openNotificationListenerSettings(context) },
+                            onRequestRebind = { viewModel.requestServiceRebind(context) },
+                            onRefresh = { viewModel.refreshDiagnostics(context) },
+                            onSelectLogFilter = viewModel::onDiagnosticLogFilterSelected,
+                            onExportDiagnostics = {
+                                exportZipLauncher.launch(DiagnosticExporter.defaultExportFileName())
+                            },
+                            onClearLogs = viewModel::clearDiagnosticLogs,
+                            onConsumeExportMessage = viewModel::consumeExportMessage,
+                            onResetDryRunStats = viewModel::resetWhitelistDryRunStats,
+                            onBack = { navController.popBackStack() }
                         )
                     }
 

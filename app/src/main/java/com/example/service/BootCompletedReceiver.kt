@@ -23,6 +23,19 @@ class BootCompletedReceiver : BroadcastReceiver() {
         val granted = ListenerStateTracker.isNotificationAccessGranted(context)
         Log.i(TAG, "Received $action; permissionGranted=$granted")
 
+        val rebindFailure = if (granted) {
+            runCatching {
+                NotificationListenerService.requestRebind(
+                    ComponentName(context, WhatsAppNotificationListenerService::class.java)
+                )
+            }.exceptionOrNull()
+        } else {
+            null
+        }
+        if (rebindFailure != null) {
+            Log.w(TAG, "requestRebind failed: ${rebindFailure.javaClass.simpleName}")
+        }
+
         val app = context.applicationContext as? NoticeCaptureApplication
         if (app != null) {
             val pendingResult = goAsync()
@@ -33,21 +46,18 @@ class BootCompletedReceiver : BroadcastReceiver() {
                         "BootReceiver",
                         "Event $action received. NotificationAccess=$granted"
                     )
+                    if (rebindFailure != null) {
+                        app.repository.addDiagnosticLog(
+                            DiagnosticLevel.WARN,
+                            "BootReceiver",
+                            "Boot rebind request failed error=${rebindFailure.javaClass.simpleName}"
+                        )
+                    }
                 } catch (err: Exception) {
                     Log.w(TAG, "Failed to record boot diagnostic event: ${err.javaClass.simpleName}")
                 } finally {
                     pendingResult.finish()
                 }
-            }
-        }
-
-        if (granted) {
-            runCatching {
-                NotificationListenerService.requestRebind(
-                    ComponentName(context, WhatsAppNotificationListenerService::class.java)
-                )
-            }.onFailure { err ->
-                Log.w(TAG, "requestRebind failed: ${err.javaClass.simpleName}")
             }
         }
     }

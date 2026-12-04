@@ -6,6 +6,16 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+data class CaptureStatusCount(
+    val captureStatus: String,
+    val count: Int
+)
+
+data class CaptureCategoryCount(
+    val category: String,
+    val count: Int
+)
+
 @Dao
 interface CapturedNotificationDao {
 
@@ -17,6 +27,21 @@ interface CapturedNotificationDao {
 
     @Query("SELECT COUNT(*) FROM captured_notifications")
     fun observeUniqueCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM captured_notifications")
+    suspend fun getUniqueCount(): Int
+
+    @Query("SELECT captureStatus, COUNT(*) AS count FROM captured_notifications GROUP BY captureStatus")
+    fun observeStatusBreakdown(): Flow<List<CaptureStatusCount>>
+
+    @Query("SELECT captureStatus, COUNT(*) AS count FROM captured_notifications GROUP BY captureStatus")
+    suspend fun getStatusBreakdown(): List<CaptureStatusCount>
+
+    @Query("SELECT category, COUNT(*) AS count FROM captured_notifications GROUP BY category")
+    fun observeCategoryBreakdown(): Flow<List<CaptureCategoryCount>>
+
+    @Query("SELECT category, COUNT(*) AS count FROM captured_notifications GROUP BY category")
+    suspend fun getCategoryBreakdown(): List<CaptureCategoryCount>
 
     @Query("SELECT EXISTS(SELECT 1 FROM captured_notifications WHERE notificationKey = :key AND isRemovedFromShade = 0)")
     suspend fun existsActiveByNotificationKey(key: String): Boolean

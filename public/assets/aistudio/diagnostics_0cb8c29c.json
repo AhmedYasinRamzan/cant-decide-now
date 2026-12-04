@@ -1,0 +1,2409 @@
+{
+  "schemaVersion": 1,
+  "exportedAtEpochMs": 1796380745674,
+  "exportedAtUtc": "2026-12-04T10:39:05.674Z",
+  "eventCount": 300,
+  "privacyPolicy": "Sanitized operational metadata only. Message bodies, sender names, group names, phone numbers, raw keys, and notification extras are strictly excluded.",
+  "events": [
+    {
+      "id": 2576,
+      "timestamp": 1796380737414,
+      "utcIso": "2026-12-04T10:38:57.414Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2575,
+      "timestamp": 1796380737214,
+      "utcIso": "2026-12-04T10:38:57.214Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2574,
+      "timestamp": 1796380736693,
+      "utcIso": "2026-12-04T10:38:56.693Z",
+      "level": "INFO",
+      "tag": "Rebind",
+      "message": "Requested NotificationListenerService rebind from UI"
+    },
+    {
+      "id": 2573,
+      "timestamp": 1796380524484,
+      "utcIso": "2026-12-04T10:35:24.484Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2572,
+      "timestamp": 1796380524367,
+      "utcIso": "2026-12-04T10:35:24.367Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2571,
+      "timestamp": 1796380391661,
+      "utcIso": "2026-12-04T10:33:11.661Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2570,
+      "timestamp": 1796380391503,
+      "utcIso": "2026-12-04T10:33:11.503Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2569,
+      "timestamp": 1796380262312,
+      "utcIso": "2026-12-04T10:31:02.312Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2568,
+      "timestamp": 1796380262222,
+      "utcIso": "2026-12-04T10:31:02.222Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2567,
+      "timestamp": 1796380191509,
+      "utcIso": "2026-12-04T10:29:51.509Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2566,
+      "timestamp": 1796380191416,
+      "utcIso": "2026-12-04T10:29:51.416Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2565,
+      "timestamp": 1796380183149,
+      "utcIso": "2026-12-04T10:29:43.149Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2564,
+      "timestamp": 1796380183083,
+      "utcIso": "2026-12-04T10:29:43.083Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2563,
+      "timestamp": 1796379940215,
+      "utcIso": "2026-12-04T10:25:40.215Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2562,
+      "timestamp": 1796379940090,
+      "utcIso": "2026-12-04T10:25:40.09Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2561,
+      "timestamp": 1796379616607,
+      "utcIso": "2026-12-04T10:20:16.607Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2560,
+      "timestamp": 1796379616493,
+      "utcIso": "2026-12-04T10:20:16.493Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2559,
+      "timestamp": 1796379082234,
+      "utcIso": "2026-12-04T10:11:22.234Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2558,
+      "timestamp": 1796379082135,
+      "utcIso": "2026-12-04T10:11:22.135Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2557,
+      "timestamp": 1796378558930,
+      "utcIso": "2026-12-04T10:02:38.93Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2556,
+      "timestamp": 1796378558743,
+      "utcIso": "2026-12-04T10:02:38.743Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2555,
+      "timestamp": 1796378310167,
+      "utcIso": "2026-12-04T09:58:30.167Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2554,
+      "timestamp": 1796378310040,
+      "utcIso": "2026-12-04T09:58:30.04Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2553,
+      "timestamp": 1796378292102,
+      "utcIso": "2026-12-04T09:58:12.102Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2552,
+      "timestamp": 1796378292082,
+      "utcIso": "2026-12-04T09:58:12.082Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2551,
+      "timestamp": 1796378291248,
+      "utcIso": "2026-12-04T09:58:11.248Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=cf6aa41cdb4b reason=WHATSAPP_CANCELED updatedRows=4"
+    },
+    {
+      "id": 2550,
+      "timestamp": 1796378273825,
+      "utcIso": "2026-12-04T09:57:53.825Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2549,
+      "timestamp": 1796378273794,
+      "utcIso": "2026-12-04T09:57:53.794Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2548,
+      "timestamp": 1796378273784,
+      "utcIso": "2026-12-04T09:57:53.784Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b strategy=MessagingStyle status=MULTI_MESSAGE outcome=DUPLICATE_FILTERED items=2 inserted=0 dupes=2 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2547,
+      "timestamp": 1796378273755,
+      "utcIso": "2026-12-04T09:57:53.755Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b summary=false"
+    },
+    {
+      "id": 2546,
+      "timestamp": 1796378273746,
+      "utcIso": "2026-12-04T09:57:53.746Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac strategy=MessagingStyle status=UPDATED outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2545,
+      "timestamp": 1796378273712,
+      "utcIso": "2026-12-04T09:57:53.712Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac summary=false"
+    },
+    {
+      "id": 2544,
+      "timestamp": 1796378273125,
+      "utcIso": "2026-12-04T09:57:53.125Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2543,
+      "timestamp": 1796378273085,
+      "utcIso": "2026-12-04T09:57:53.085Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2542,
+      "timestamp": 1796378273075,
+      "utcIso": "2026-12-04T09:57:53.075Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b strategy=MessagingStyle status=MULTI_MESSAGE outcome=MIXED items=2 inserted=1 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2541,
+      "timestamp": 1796378273041,
+      "utcIso": "2026-12-04T09:57:53.041Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b summary=false"
+    },
+    {
+      "id": 2540,
+      "timestamp": 1796378273033,
+      "utcIso": "2026-12-04T09:57:53.033Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac strategy=MessagingStyle status=UPDATED outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2539,
+      "timestamp": 1796378272996,
+      "utcIso": "2026-12-04T09:57:52.996Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac summary=false"
+    },
+    {
+      "id": 2538,
+      "timestamp": 1796378269789,
+      "utcIso": "2026-12-04T09:57:49.789Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2537,
+      "timestamp": 1796378269766,
+      "utcIso": "2026-12-04T09:57:49.766Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2536,
+      "timestamp": 1796378269763,
+      "utcIso": "2026-12-04T09:57:49.763Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b strategy=MessagingStyle status=MULTI_MESSAGE outcome=UPDATED items=2 inserted=2 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2535,
+      "timestamp": 1796378269731,
+      "utcIso": "2026-12-04T09:57:49.731Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b summary=false"
+    },
+    {
+      "id": 2534,
+      "timestamp": 1796378269079,
+      "utcIso": "2026-12-04T09:57:49.079Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2533,
+      "timestamp": 1796378269054,
+      "utcIso": "2026-12-04T09:57:49.054Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2532,
+      "timestamp": 1796378269049,
+      "utcIso": "2026-12-04T09:57:49.049Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b strategy=MessagingStyle status=NEW outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2531,
+      "timestamp": 1796378269020,
+      "utcIso": "2026-12-04T09:57:49.02Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b summary=false"
+    },
+    {
+      "id": 2530,
+      "timestamp": 1796378261636,
+      "utcIso": "2026-12-04T09:57:41.636Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2529,
+      "timestamp": 1796378261496,
+      "utcIso": "2026-12-04T09:57:41.496Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2528,
+      "timestamp": 1796378255993,
+      "utcIso": "2026-12-04T09:57:35.993Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2527,
+      "timestamp": 1796378255928,
+      "utcIso": "2026-12-04T09:57:35.928Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2526,
+      "timestamp": 1796378253098,
+      "utcIso": "2026-12-04T09:57:33.098Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2525,
+      "timestamp": 1796378253081,
+      "utcIso": "2026-12-04T09:57:33.081Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2524,
+      "timestamp": 1796378252324,
+      "utcIso": "2026-12-04T09:57:32.324Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=cf6aa41cdb4b reason=WHATSAPP_CANCELED updatedRows=1"
+    },
+    {
+      "id": 2523,
+      "timestamp": 1796378135858,
+      "utcIso": "2026-12-04T09:55:35.858Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=3, missedInserted=1, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2522,
+      "timestamp": 1796378135728,
+      "utcIso": "2026-12-04T09:55:35.728Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 3"
+    },
+    {
+      "id": 2521,
+      "timestamp": 1796378124114,
+      "utcIso": "2026-12-04T09:55:24.114Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=6e88cd8dd4d4 reason=WHATSAPP_CANCELED updatedRows=3"
+    },
+    {
+      "id": 2520,
+      "timestamp": 1796378123406,
+      "utcIso": "2026-12-04T09:55:23.406Z",
+      "level": "WARN",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 strategy=NONE status=UNSUPPORTED_FORMAT outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2519,
+      "timestamp": 1796378123383,
+      "utcIso": "2026-12-04T09:55:23.383Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 summary=false"
+    },
+    {
+      "id": 2518,
+      "timestamp": 1796378122395,
+      "utcIso": "2026-12-04T09:55:22.395Z",
+      "level": "WARN",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 strategy=NONE status=UNSUPPORTED_FORMAT outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2517,
+      "timestamp": 1796378122356,
+      "utcIso": "2026-12-04T09:55:22.356Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 summary=false"
+    },
+    {
+      "id": 2516,
+      "timestamp": 1796378121349,
+      "utcIso": "2026-12-04T09:55:21.349Z",
+      "level": "WARN",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 strategy=NONE status=UNSUPPORTED_FORMAT outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2515,
+      "timestamp": 1796378121322,
+      "utcIso": "2026-12-04T09:55:21.322Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 summary=false"
+    },
+    {
+      "id": 2514,
+      "timestamp": 1796378120299,
+      "utcIso": "2026-12-04T09:55:20.299Z",
+      "level": "WARN",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 strategy=NONE status=UNSUPPORTED_FORMAT outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2513,
+      "timestamp": 1796378120267,
+      "utcIso": "2026-12-04T09:55:20.267Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 summary=false"
+    },
+    {
+      "id": 2512,
+      "timestamp": 1796378119244,
+      "utcIso": "2026-12-04T09:55:19.244Z",
+      "level": "WARN",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 strategy=NONE status=UNSUPPORTED_FORMAT outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2511,
+      "timestamp": 1796378119224,
+      "utcIso": "2026-12-04T09:55:19.224Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 summary=false"
+    },
+    {
+      "id": 2510,
+      "timestamp": 1796378118288,
+      "utcIso": "2026-12-04T09:55:18.288Z",
+      "level": "WARN",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 strategy=NONE status=UNSUPPORTED_FORMAT outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2509,
+      "timestamp": 1796378118177,
+      "utcIso": "2026-12-04T09:55:18.177Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 summary=false"
+    },
+    {
+      "id": 2508,
+      "timestamp": 1796378117510,
+      "utcIso": "2026-12-04T09:55:17.51Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=3, missedInserted=1, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2507,
+      "timestamp": 1796378117407,
+      "utcIso": "2026-12-04T09:55:17.407Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 3"
+    },
+    {
+      "id": 2506,
+      "timestamp": 1796378114383,
+      "utcIso": "2026-12-04T09:55:14.383Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2505,
+      "timestamp": 1796378114366,
+      "utcIso": "2026-12-04T09:55:14.366Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2504,
+      "timestamp": 1796378113839,
+      "utcIso": "2026-12-04T09:55:13.839Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=cf6aa41cdb4b reason=WHATSAPP_CANCELED updatedRows=4"
+    },
+    {
+      "id": 2503,
+      "timestamp": 1796378106192,
+      "utcIso": "2026-12-04T09:55:06.192Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2502,
+      "timestamp": 1796378106168,
+      "utcIso": "2026-12-04T09:55:06.168Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2501,
+      "timestamp": 1796378106157,
+      "utcIso": "2026-12-04T09:55:06.157Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b strategy=MessagingStyle status=MULTI_MESSAGE outcome=MIXED items=2 inserted=1 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2500,
+      "timestamp": 1796378106117,
+      "utcIso": "2026-12-04T09:55:06.117Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b summary=false"
+    },
+    {
+      "id": 2499,
+      "timestamp": 1796378030570,
+      "utcIso": "2026-12-04T09:53:50.57Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=3, missedInserted=1, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2498,
+      "timestamp": 1796378030429,
+      "utcIso": "2026-12-04T09:53:50.429Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 3"
+    },
+    {
+      "id": 2497,
+      "timestamp": 1796377998569,
+      "utcIso": "2026-12-04T09:53:18.569Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=45de252c7bf1 reason=WHATSAPP_CANCELED updatedRows=2"
+    },
+    {
+      "id": 2496,
+      "timestamp": 1796377979217,
+      "utcIso": "2026-12-04T09:52:59.217Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=23 keyHash=45de252c7bf1 strategy=EXTRA_TEXT status=UPDATED outcome=UPDATED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2495,
+      "timestamp": 1796377979200,
+      "utcIso": "2026-12-04T09:52:59.2Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=23 keyHash=45de252c7bf1 summary=false"
+    },
+    {
+      "id": 2494,
+      "timestamp": 1796377979165,
+      "utcIso": "2026-12-04T09:52:59.165Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=23 keyHash=45de252c7bf1 strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=true hidden=false truncated=false"
+    },
+    {
+      "id": 2493,
+      "timestamp": 1796377979146,
+      "utcIso": "2026-12-04T09:52:59.146Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=23 keyHash=45de252c7bf1 summary=true"
+    },
+    {
+      "id": 2492,
+      "timestamp": 1796377976459,
+      "utcIso": "2026-12-04T09:52:56.459Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=4, missedInserted=0, alreadyPresent=4, skippedSummaries=1"
+    },
+    {
+      "id": 2491,
+      "timestamp": 1796377976337,
+      "utcIso": "2026-12-04T09:52:56.337Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 4"
+    },
+    {
+      "id": 2490,
+      "timestamp": 1796377972216,
+      "utcIso": "2026-12-04T09:52:52.216Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=23 keyHash=45de252c7bf1 strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=INSERTED items=1 inserted=1 dupes=0 summary=true hidden=false truncated=false"
+    },
+    {
+      "id": 2489,
+      "timestamp": 1796377972167,
+      "utcIso": "2026-12-04T09:52:52.167Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=23 keyHash=45de252c7bf1 summary=true"
+    },
+    {
+      "id": 2488,
+      "timestamp": 1796377971936,
+      "utcIso": "2026-12-04T09:52:51.936Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=9845903ee408 reason=WHATSAPP_CANCELED updatedRows=1"
+    },
+    {
+      "id": 2487,
+      "timestamp": 1796377971695,
+      "utcIso": "2026-12-04T09:52:51.695Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=133 keyHash=9845903ee408 strategy=EXTRA_TEXT status=NEW outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2486,
+      "timestamp": 1796377971641,
+      "utcIso": "2026-12-04T09:52:51.641Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=133 keyHash=9845903ee408 summary=false"
+    },
+    {
+      "id": 2485,
+      "timestamp": 1796377937555,
+      "utcIso": "2026-12-04T09:52:17.555Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2484,
+      "timestamp": 1796377937542,
+      "utcIso": "2026-12-04T09:52:17.542Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2483,
+      "timestamp": 1796377937536,
+      "utcIso": "2026-12-04T09:52:17.536Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b strategy=MessagingStyle status=MULTI_MESSAGE outcome=MIXED items=2 inserted=1 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2482,
+      "timestamp": 1796377937499,
+      "utcIso": "2026-12-04T09:52:17.499Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b summary=false"
+    },
+    {
+      "id": 2481,
+      "timestamp": 1796377931750,
+      "utcIso": "2026-12-04T09:52:11.75Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2480,
+      "timestamp": 1796377931732,
+      "utcIso": "2026-12-04T09:52:11.732Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2479,
+      "timestamp": 1796377931724,
+      "utcIso": "2026-12-04T09:52:11.724Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b strategy=MessagingStyle status=NEW outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2478,
+      "timestamp": 1796377931678,
+      "utcIso": "2026-12-04T09:52:11.678Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cf6aa41cdb4b summary=false"
+    },
+    {
+      "id": 2477,
+      "timestamp": 1796377465558,
+      "utcIso": "2026-12-04T09:44:25.558Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2476,
+      "timestamp": 1796377465543,
+      "utcIso": "2026-12-04T09:44:25.543Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2475,
+      "timestamp": 1796377465537,
+      "utcIso": "2026-12-04T09:44:25.537Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac strategy=MessagingStyle status=NEW outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2474,
+      "timestamp": 1796377465447,
+      "utcIso": "2026-12-04T09:44:25.447Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac summary=false"
+    },
+    {
+      "id": 2473,
+      "timestamp": 1796377459383,
+      "utcIso": "2026-12-04T09:44:19.383Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2472,
+      "timestamp": 1796377459314,
+      "utcIso": "2026-12-04T09:44:19.314Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2471,
+      "timestamp": 1796377413833,
+      "utcIso": "2026-12-04T09:43:33.833Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=cb4d7d1e364e reason=WHATSAPP_CANCELED updatedRows=0"
+    },
+    {
+      "id": 2470,
+      "timestamp": 1796377413281,
+      "utcIso": "2026-12-04T09:43:33.281Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=638e9de5b7ac reason=WHATSAPP_CANCELED updatedRows=4"
+    },
+    {
+      "id": 2469,
+      "timestamp": 1796377400971,
+      "utcIso": "2026-12-04T09:43:20.971Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2468,
+      "timestamp": 1796377400930,
+      "utcIso": "2026-12-04T09:43:20.93Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2467,
+      "timestamp": 1796377400918,
+      "utcIso": "2026-12-04T09:43:20.918Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac strategy=MessagingStyle status=MULTI_MESSAGE outcome=MIXED items=3 inserted=1 dupes=2 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2466,
+      "timestamp": 1796377400865,
+      "utcIso": "2026-12-04T09:43:20.865Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac summary=false"
+    },
+    {
+      "id": 2465,
+      "timestamp": 1796377393515,
+      "utcIso": "2026-12-04T09:43:13.515Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2464,
+      "timestamp": 1796377393498,
+      "utcIso": "2026-12-04T09:43:13.498Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2463,
+      "timestamp": 1796377393490,
+      "utcIso": "2026-12-04T09:43:13.49Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac strategy=MessagingStyle status=MULTI_MESSAGE outcome=MIXED items=2 inserted=1 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2462,
+      "timestamp": 1796377393443,
+      "utcIso": "2026-12-04T09:43:13.443Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac summary=false"
+    },
+    {
+      "id": 2461,
+      "timestamp": 1796377391306,
+      "utcIso": "2026-12-04T09:43:11.306Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2460,
+      "timestamp": 1796377391287,
+      "utcIso": "2026-12-04T09:43:11.287Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2459,
+      "timestamp": 1796377391277,
+      "utcIso": "2026-12-04T09:43:11.277Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac strategy=MessagingStyle status=UPDATED outcome=UPDATED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2458,
+      "timestamp": 1796377391184,
+      "utcIso": "2026-12-04T09:43:11.184Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac summary=false"
+    },
+    {
+      "id": 2457,
+      "timestamp": 1796377260260,
+      "utcIso": "2026-12-04T09:41:00.26Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2456,
+      "timestamp": 1796377260070,
+      "utcIso": "2026-12-04T09:41:00.07Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2455,
+      "timestamp": 1796377248890,
+      "utcIso": "2026-12-04T09:40:48.89Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2454,
+      "timestamp": 1796377248827,
+      "utcIso": "2026-12-04T09:40:48.827Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2453,
+      "timestamp": 1796377113959,
+      "utcIso": "2026-12-04T09:38:33.959Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2452,
+      "timestamp": 1796377113853,
+      "utcIso": "2026-12-04T09:38:33.853Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2451,
+      "timestamp": 1796376629405,
+      "utcIso": "2026-12-04T09:30:29.405Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2450,
+      "timestamp": 1796376629350,
+      "utcIso": "2026-12-04T09:30:29.35Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2449,
+      "timestamp": 1796376535583,
+      "utcIso": "2026-12-04T09:28:55.583Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2448,
+      "timestamp": 1796376535527,
+      "utcIso": "2026-12-04T09:28:55.527Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2447,
+      "timestamp": 1796376511923,
+      "utcIso": "2026-12-04T09:28:31.923Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2446,
+      "timestamp": 1796376511884,
+      "utcIso": "2026-12-04T09:28:31.884Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2445,
+      "timestamp": 1796376496441,
+      "utcIso": "2026-12-04T09:28:16.441Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2444,
+      "timestamp": 1796376496186,
+      "utcIso": "2026-12-04T09:28:16.186Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2443,
+      "timestamp": 1796376395275,
+      "utcIso": "2026-12-04T09:26:35.275Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2442,
+      "timestamp": 1796376395249,
+      "utcIso": "2026-12-04T09:26:35.249Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2441,
+      "timestamp": 1796376395230,
+      "utcIso": "2026-12-04T09:26:35.23Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac strategy=MessagingStyle status=NEW outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2440,
+      "timestamp": 1796376395132,
+      "utcIso": "2026-12-04T09:26:35.132Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=638e9de5b7ac summary=false"
+    },
+    {
+      "id": 2439,
+      "timestamp": 1796376336858,
+      "utcIso": "2026-12-04T09:25:36.858Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=5500f1a98699 reason=WHATSAPP_CANCELED updatedRows=1"
+    },
+    {
+      "id": 2438,
+      "timestamp": 1796376334333,
+      "utcIso": "2026-12-04T09:25:34.333Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=11 keyHash=5500f1a98699 strategy=EXTRA_TEXT status=SYSTEM_STATUS outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2437,
+      "timestamp": 1796376334254,
+      "utcIso": "2026-12-04T09:25:34.254Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=11 keyHash=5500f1a98699 summary=false"
+    },
+    {
+      "id": 2436,
+      "timestamp": 1796375215823,
+      "utcIso": "2026-12-04T09:06:55.823Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2435,
+      "timestamp": 1796375215769,
+      "utcIso": "2026-12-04T09:06:55.769Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2434,
+      "timestamp": 1796374943898,
+      "utcIso": "2026-12-04T09:02:23.898Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2433,
+      "timestamp": 1796374943509,
+      "utcIso": "2026-12-04T09:02:23.509Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2432,
+      "timestamp": 1796374683649,
+      "utcIso": "2026-12-04T08:58:03.649Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2431,
+      "timestamp": 1796374683615,
+      "utcIso": "2026-12-04T08:58:03.615Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2430,
+      "timestamp": 1796374537960,
+      "utcIso": "2026-12-04T08:55:37.96Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2429,
+      "timestamp": 1796374537874,
+      "utcIso": "2026-12-04T08:55:37.874Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2428,
+      "timestamp": 1796374431435,
+      "utcIso": "2026-12-04T08:53:51.435Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2427,
+      "timestamp": 1796374431430,
+      "utcIso": "2026-12-04T08:53:51.43Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2426,
+      "timestamp": 1796374431428,
+      "utcIso": "2026-12-04T08:53:51.428Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=4b9054089b3b strategy=MessagingStyle status=MULTI_MESSAGE outcome=MIXED items=2 inserted=1 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2425,
+      "timestamp": 1796374431414,
+      "utcIso": "2026-12-04T08:53:51.414Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=4b9054089b3b summary=false"
+    },
+    {
+      "id": 2424,
+      "timestamp": 1796374427576,
+      "utcIso": "2026-12-04T08:53:47.576Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2423,
+      "timestamp": 1796374427544,
+      "utcIso": "2026-12-04T08:53:47.544Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2422,
+      "timestamp": 1796374427533,
+      "utcIso": "2026-12-04T08:53:47.533Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=4b9054089b3b strategy=MessagingStyle status=MULTI_MESSAGE outcome=MIXED items=2 inserted=1 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2421,
+      "timestamp": 1796374427492,
+      "utcIso": "2026-12-04T08:53:47.492Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=4b9054089b3b summary=false"
+    },
+    {
+      "id": 2420,
+      "timestamp": 1796374406734,
+      "utcIso": "2026-12-04T08:53:26.734Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2419,
+      "timestamp": 1796374406718,
+      "utcIso": "2026-12-04T08:53:26.718Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2418,
+      "timestamp": 1796374406712,
+      "utcIso": "2026-12-04T08:53:26.712Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=4b9054089b3b strategy=MessagingStyle status=UPDATED outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2417,
+      "timestamp": 1796374406676,
+      "utcIso": "2026-12-04T08:53:26.676Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=4b9054089b3b summary=false"
+    },
+    {
+      "id": 2416,
+      "timestamp": 1796374403910,
+      "utcIso": "2026-12-04T08:53:23.91Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2415,
+      "timestamp": 1796374403863,
+      "utcIso": "2026-12-04T08:53:23.863Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2414,
+      "timestamp": 1796374403853,
+      "utcIso": "2026-12-04T08:53:23.853Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=4b9054089b3b strategy=MessagingStyle status=NEW outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2413,
+      "timestamp": 1796374403776,
+      "utcIso": "2026-12-04T08:53:23.776Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=4b9054089b3b summary=false"
+    },
+    {
+      "id": 2412,
+      "timestamp": 1796374360924,
+      "utcIso": "2026-12-04T08:52:40.924Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2411,
+      "timestamp": 1796374360894,
+      "utcIso": "2026-12-04T08:52:40.894Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2410,
+      "timestamp": 1796374277299,
+      "utcIso": "2026-12-04T08:51:17.299Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2409,
+      "timestamp": 1796374276980,
+      "utcIso": "2026-12-04T08:51:16.98Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2408,
+      "timestamp": 1796374260797,
+      "utcIso": "2026-12-04T08:51:00.797Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2407,
+      "timestamp": 1796374260766,
+      "utcIso": "2026-12-04T08:51:00.766Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2406,
+      "timestamp": 1796374189992,
+      "utcIso": "2026-12-04T08:49:49.992Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2405,
+      "timestamp": 1796374189782,
+      "utcIso": "2026-12-04T08:49:49.782Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2404,
+      "timestamp": 1796374040093,
+      "utcIso": "2026-12-04T08:47:20.093Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2403,
+      "timestamp": 1796374040050,
+      "utcIso": "2026-12-04T08:47:20.05Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2402,
+      "timestamp": 1796373405041,
+      "utcIso": "2026-12-04T08:36:45.041Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2401,
+      "timestamp": 1796373404969,
+      "utcIso": "2026-12-04T08:36:44.969Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2400,
+      "timestamp": 1796373330537,
+      "utcIso": "2026-12-04T08:35:30.537Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=5500f1a98699 reason=WHATSAPP_CANCELED updatedRows=1"
+    },
+    {
+      "id": 2399,
+      "timestamp": 1796373325676,
+      "utcIso": "2026-12-04T08:35:25.676Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=11 keyHash=5500f1a98699 strategy=EXTRA_TEXT status=SYSTEM_STATUS outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2398,
+      "timestamp": 1796373325611,
+      "utcIso": "2026-12-04T08:35:25.611Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=11 keyHash=5500f1a98699 summary=false"
+    },
+    {
+      "id": 2397,
+      "timestamp": 1796373210756,
+      "utcIso": "2026-12-04T08:33:30.756Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2396,
+      "timestamp": 1796373210691,
+      "utcIso": "2026-12-04T08:33:30.691Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2395,
+      "timestamp": 1796372724892,
+      "utcIso": "2026-12-04T08:25:24.892Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2394,
+      "timestamp": 1796372724828,
+      "utcIso": "2026-12-04T08:25:24.828Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2393,
+      "timestamp": 1796372583429,
+      "utcIso": "2026-12-04T08:23:03.429Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2392,
+      "timestamp": 1796372583308,
+      "utcIso": "2026-12-04T08:23:03.308Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2391,
+      "timestamp": 1796372512996,
+      "utcIso": "2026-12-04T08:21:52.996Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2390,
+      "timestamp": 1796372512647,
+      "utcIso": "2026-12-04T08:21:52.647Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2389,
+      "timestamp": 1796372509497,
+      "utcIso": "2026-12-04T08:21:49.497Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2388,
+      "timestamp": 1796372509454,
+      "utcIso": "2026-12-04T08:21:49.454Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2387,
+      "timestamp": 1796372238365,
+      "utcIso": "2026-12-04T08:17:18.365Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=122d2c93205f reason=GROUP_SUMMARY_CANCELED updatedRows=1"
+    },
+    {
+      "id": 2386,
+      "timestamp": 1796372238350,
+      "utcIso": "2026-12-04T08:17:18.35Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=cb4d7d1e364e reason=USER_DISMISSED updatedRows=0"
+    },
+    {
+      "id": 2385,
+      "timestamp": 1796371965174,
+      "utcIso": "2026-12-04T08:12:45.174Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2384,
+      "timestamp": 1796371965001,
+      "utcIso": "2026-12-04T08:12:45.001Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2383,
+      "timestamp": 1796371707582,
+      "utcIso": "2026-12-04T08:08:27.582Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=1, skippedSummaries=1"
+    },
+    {
+      "id": 2382,
+      "timestamp": 1796371707435,
+      "utcIso": "2026-12-04T08:08:27.435Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2381,
+      "timestamp": 1796371268276,
+      "utcIso": "2026-12-04T08:01:08.276Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2380,
+      "timestamp": 1796371268257,
+      "utcIso": "2026-12-04T08:01:08.257Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2379,
+      "timestamp": 1796371268240,
+      "utcIso": "2026-12-04T08:01:08.24Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=122d2c93205f strategy=MessagingStyle status=NEW outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2378,
+      "timestamp": 1796371268147,
+      "utcIso": "2026-12-04T08:01:08.147Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=122d2c93205f summary=false"
+    },
+    {
+      "id": 2377,
+      "timestamp": 1796371068259,
+      "utcIso": "2026-12-04T07:57:48.259Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2376,
+      "timestamp": 1796371068186,
+      "utcIso": "2026-12-04T07:57:48.186Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2375,
+      "timestamp": 1796370736633,
+      "utcIso": "2026-12-04T07:52:16.633Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2374,
+      "timestamp": 1796370736583,
+      "utcIso": "2026-12-04T07:52:16.583Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2373,
+      "timestamp": 1796370160020,
+      "utcIso": "2026-12-04T07:42:40.02Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2372,
+      "timestamp": 1796370159954,
+      "utcIso": "2026-12-04T07:42:39.954Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2371,
+      "timestamp": 1796369979338,
+      "utcIso": "2026-12-04T07:39:39.338Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2370,
+      "timestamp": 1796369979215,
+      "utcIso": "2026-12-04T07:39:39.215Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2369,
+      "timestamp": 1796369898266,
+      "utcIso": "2026-12-04T07:38:18.266Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2368,
+      "timestamp": 1796369898216,
+      "utcIso": "2026-12-04T07:38:18.216Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2367,
+      "timestamp": 1796369550649,
+      "utcIso": "2026-12-04T07:32:30.649Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2366,
+      "timestamp": 1796369550567,
+      "utcIso": "2026-12-04T07:32:30.567Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2365,
+      "timestamp": 1796369442739,
+      "utcIso": "2026-12-04T07:30:42.739Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=89f2df207f8c reason=GROUP_SUMMARY_CANCELED updatedRows=1"
+    },
+    {
+      "id": 2364,
+      "timestamp": 1796369442727,
+      "utcIso": "2026-12-04T07:30:42.727Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=cea3fadef10b reason=GROUP_SUMMARY_CANCELED updatedRows=32"
+    },
+    {
+      "id": 2363,
+      "timestamp": 1796369442719,
+      "utcIso": "2026-12-04T07:30:42.719Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=cb4d7d1e364e reason=USER_DISMISSED updatedRows=0"
+    },
+    {
+      "id": 2362,
+      "timestamp": 1796369440398,
+      "utcIso": "2026-12-04T07:30:40.398Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2361,
+      "timestamp": 1796369440380,
+      "utcIso": "2026-12-04T07:30:40.38Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2360,
+      "timestamp": 1796369440374,
+      "utcIso": "2026-12-04T07:30:40.374Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=89f2df207f8c strategy=MessagingStyle status=NEW outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2359,
+      "timestamp": 1796369440216,
+      "utcIso": "2026-12-04T07:30:40.216Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=89f2df207f8c summary=false"
+    },
+    {
+      "id": 2358,
+      "timestamp": 1796369432254,
+      "utcIso": "2026-12-04T07:30:32.254Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2357,
+      "timestamp": 1796369432237,
+      "utcIso": "2026-12-04T07:30:32.237Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2356,
+      "timestamp": 1796369432227,
+      "utcIso": "2026-12-04T07:30:32.227Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cea3fadef10b strategy=MessagingStyle status=MULTI_MESSAGE outcome=UPDATED items=4 inserted=4 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2355,
+      "timestamp": 1796369432169,
+      "utcIso": "2026-12-04T07:30:32.169Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cea3fadef10b summary=false"
+    },
+    {
+      "id": 2354,
+      "timestamp": 1796369419021,
+      "utcIso": "2026-12-04T07:30:19.021Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2353,
+      "timestamp": 1796369418979,
+      "utcIso": "2026-12-04T07:30:18.979Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2352,
+      "timestamp": 1796369418966,
+      "utcIso": "2026-12-04T07:30:18.966Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cea3fadef10b strategy=MessagingStyle status=MULTI_MESSAGE outcome=UPDATED items=3 inserted=3 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2351,
+      "timestamp": 1796369418915,
+      "utcIso": "2026-12-04T07:30:18.915Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cea3fadef10b summary=false"
+    },
+    {
+      "id": 2350,
+      "timestamp": 1796369408307,
+      "utcIso": "2026-12-04T07:30:08.307Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=2, missedInserted=0, alreadyPresent=2, skippedSummaries=1"
+    },
+    {
+      "id": 2349,
+      "timestamp": 1796369408105,
+      "utcIso": "2026-12-04T07:30:08.105Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 2"
+    },
+    {
+      "id": 2348,
+      "timestamp": 1796369359128,
+      "utcIso": "2026-12-04T07:29:19.128Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=5500f1a98699 reason=WHATSAPP_CANCELED updatedRows=1"
+    },
+    {
+      "id": 2347,
+      "timestamp": 1796369357927,
+      "utcIso": "2026-12-04T07:29:17.927Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2346,
+      "timestamp": 1796369357909,
+      "utcIso": "2026-12-04T07:29:17.909Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2345,
+      "timestamp": 1796369357896,
+      "utcIso": "2026-12-04T07:29:17.896Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cea3fadef10b strategy=MessagingStyle status=MULTI_MESSAGE outcome=MIXED items=2 inserted=1 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2344,
+      "timestamp": 1796369357817,
+      "utcIso": "2026-12-04T07:29:17.817Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cea3fadef10b summary=false"
+    },
+    {
+      "id": 2343,
+      "timestamp": 1796369357568,
+      "utcIso": "2026-12-04T07:29:17.568Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2342,
+      "timestamp": 1796369357555,
+      "utcIso": "2026-12-04T07:29:17.555Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2341,
+      "timestamp": 1796369357550,
+      "utcIso": "2026-12-04T07:29:17.55Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cea3fadef10b strategy=MessagingStyle status=UPDATED outcome=UPDATED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2340,
+      "timestamp": 1796369357486,
+      "utcIso": "2026-12-04T07:29:17.486Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cea3fadef10b summary=false"
+    },
+    {
+      "id": 2339,
+      "timestamp": 1796369357384,
+      "utcIso": "2026-12-04T07:29:17.384Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=11 keyHash=5500f1a98699 strategy=EXTRA_TEXT status=SYSTEM_STATUS outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2338,
+      "timestamp": 1796369357334,
+      "utcIso": "2026-12-04T07:29:17.334Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=11 keyHash=5500f1a98699 summary=false"
+    },
+    {
+      "id": 2337,
+      "timestamp": 1796368944680,
+      "utcIso": "2026-12-04T07:22:24.68Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2336,
+      "timestamp": 1796368944627,
+      "utcIso": "2026-12-04T07:22:24.627Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2335,
+      "timestamp": 1796368871657,
+      "utcIso": "2026-12-04T07:21:11.657Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2334,
+      "timestamp": 1796368871623,
+      "utcIso": "2026-12-04T07:21:11.623Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2333,
+      "timestamp": 1796368871618,
+      "utcIso": "2026-12-04T07:21:11.618Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=d8f9a3ea21d5 strategy=MessagingStyle status=MULTI_MESSAGE outcome=UPDATED items=2 inserted=2 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2332,
+      "timestamp": 1796368871566,
+      "utcIso": "2026-12-04T07:21:11.566Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=d8f9a3ea21d5 summary=false"
+    },
+    {
+      "id": 2331,
+      "timestamp": 1796368861157,
+      "utcIso": "2026-12-04T07:21:01.157Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2330,
+      "timestamp": 1796368861142,
+      "utcIso": "2026-12-04T07:21:01.142Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2329,
+      "timestamp": 1796368861134,
+      "utcIso": "2026-12-04T07:21:01.134Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=d8f9a3ea21d5 strategy=MessagingStyle status=UPDATED outcome=UPDATED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2328,
+      "timestamp": 1796368861091,
+      "utcIso": "2026-12-04T07:21:01.091Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=d8f9a3ea21d5 summary=false"
+    },
+    {
+      "id": 2327,
+      "timestamp": 1796368857573,
+      "utcIso": "2026-12-04T07:20:57.573Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2326,
+      "timestamp": 1796368857552,
+      "utcIso": "2026-12-04T07:20:57.552Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2325,
+      "timestamp": 1796368857521,
+      "utcIso": "2026-12-04T07:20:57.521Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=d8f9a3ea21d5 strategy=MessagingStyle status=UPDATED outcome=UPDATED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2324,
+      "timestamp": 1796368857432,
+      "utcIso": "2026-12-04T07:20:57.432Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=d8f9a3ea21d5 summary=false"
+    },
+    {
+      "id": 2323,
+      "timestamp": 1796368709469,
+      "utcIso": "2026-12-04T07:18:29.469Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2322,
+      "timestamp": 1796368709404,
+      "utcIso": "2026-12-04T07:18:29.404Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2321,
+      "timestamp": 1796368604046,
+      "utcIso": "2026-12-04T07:16:44.046Z",
+      "level": "WARN",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 strategy=NONE status=UNSUPPORTED_FORMAT outcome=DUPLICATE_FILTERED items=1 inserted=0 dupes=1 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2320,
+      "timestamp": 1796368604039,
+      "utcIso": "2026-12-04T07:16:44.039Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 summary=false"
+    },
+    {
+      "id": 2319,
+      "timestamp": 1796368604034,
+      "utcIso": "2026-12-04T07:16:44.034Z",
+      "level": "WARN",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 strategy=NONE status=UNSUPPORTED_FORMAT outcome=UPDATED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2318,
+      "timestamp": 1796368604019,
+      "utcIso": "2026-12-04T07:16:44.019Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=14 keyHash=6e88cd8dd4d4 summary=false"
+    },
+    {
+      "id": 2317,
+      "timestamp": 1796368603189,
+      "utcIso": "2026-12-04T07:16:43.189Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=cb4d7d1e364e reason=WHATSAPP_CANCELED updatedRows=0"
+    },
+    {
+      "id": 2316,
+      "timestamp": 1796368602999,
+      "utcIso": "2026-12-04T07:16:42.999Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=5ac4cacae930 reason=WHATSAPP_CANCELED updatedRows=1"
+    },
+    {
+      "id": 2315,
+      "timestamp": 1796368600845,
+      "utcIso": "2026-12-04T07:16:40.845Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2314,
+      "timestamp": 1796368600833,
+      "utcIso": "2026-12-04T07:16:40.833Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2313,
+      "timestamp": 1796368600826,
+      "utcIso": "2026-12-04T07:16:40.826Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=5ac4cacae930 strategy=MessagingStyle status=NEW outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2312,
+      "timestamp": 1796368600753,
+      "utcIso": "2026-12-04T07:16:40.753Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=5ac4cacae930 summary=false"
+    },
+    {
+      "id": 2311,
+      "timestamp": 1796368586486,
+      "utcIso": "2026-12-04T07:16:26.486Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2310,
+      "timestamp": 1796368586441,
+      "utcIso": "2026-12-04T07:16:26.441Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2309,
+      "timestamp": 1796368514214,
+      "utcIso": "2026-12-04T07:15:14.214Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=0, missedInserted=0, alreadyPresent=0, skippedSummaries=0"
+    },
+    {
+      "id": 2308,
+      "timestamp": 1796368514143,
+      "utcIso": "2026-12-04T07:15:14.143Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 0"
+    },
+    {
+      "id": 2307,
+      "timestamp": 1796368497712,
+      "utcIso": "2026-12-04T07:14:57.712Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=cb4d7d1e364e reason=WHATSAPP_CANCELED updatedRows=0"
+    },
+    {
+      "id": 2306,
+      "timestamp": 1796368497469,
+      "utcIso": "2026-12-04T07:14:57.469Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=5ac4cacae930 reason=WHATSAPP_CANCELED updatedRows=1"
+    },
+    {
+      "id": 2305,
+      "timestamp": 1796368494931,
+      "utcIso": "2026-12-04T07:14:54.931Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT status=SUMMARY_ONLY outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2304,
+      "timestamp": 1796368494926,
+      "utcIso": "2026-12-04T07:14:54.926Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2303,
+      "timestamp": 1796368494922,
+      "utcIso": "2026-12-04T07:14:54.922Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=5ac4cacae930 strategy=MessagingStyle status=NEW outcome=INSERTED items=1 inserted=1 dupes=0 summary=false hidden=false truncated=false"
+    },
+    {
+      "id": 2302,
+      "timestamp": 1796368494902,
+      "utcIso": "2026-12-04T07:14:54.902Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=5ac4cacae930 summary=false"
+    },
+    {
+      "id": 2301,
+      "timestamp": 1796368492012,
+      "utcIso": "2026-12-04T07:14:52.012Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=951b20015863 reason=USER_CLEARED_ALL updatedRows=1"
+    },
+    {
+      "id": 2300,
+      "timestamp": 1796368491994,
+      "utcIso": "2026-12-04T07:14:51.994Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=f6aacaece593 reason=USER_CLEARED_ALL updatedRows=1"
+    },
+    {
+      "id": 2299,
+      "timestamp": 1796368491928,
+      "utcIso": "2026-12-04T07:14:51.928Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=cb4d7d1e364e reason=USER_CLEARED_ALL updatedRows=0"
+    },
+    {
+      "id": 2298,
+      "timestamp": 1796368456949,
+      "utcIso": "2026-12-04T07:14:16.949Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2297,
+      "timestamp": 1796368456942,
+      "utcIso": "2026-12-04T07:14:16.942Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2296,
+      "timestamp": 1796368452852,
+      "utcIso": "2026-12-04T07:14:12.852Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2295,
+      "timestamp": 1796368452842,
+      "utcIso": "2026-12-04T07:14:12.842Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2294,
+      "timestamp": 1796368440162,
+      "utcIso": "2026-12-04T07:14:00.162Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2293,
+      "timestamp": 1796368440151,
+      "utcIso": "2026-12-04T07:14:00.151Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2292,
+      "timestamp": 1796368433016,
+      "utcIso": "2026-12-04T07:13:53.016Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2291,
+      "timestamp": 1796368433008,
+      "utcIso": "2026-12-04T07:13:53.008Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2290,
+      "timestamp": 1796368428391,
+      "utcIso": "2026-12-04T07:13:48.391Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2289,
+      "timestamp": 1796368428367,
+      "utcIso": "2026-12-04T07:13:48.367Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2288,
+      "timestamp": 1796368421567,
+      "utcIso": "2026-12-04T07:13:41.567Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2287,
+      "timestamp": 1796368421555,
+      "utcIso": "2026-12-04T07:13:41.555Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2286,
+      "timestamp": 1796368411198,
+      "utcIso": "2026-12-04T07:13:31.198Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2285,
+      "timestamp": 1796368411185,
+      "utcIso": "2026-12-04T07:13:31.185Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2284,
+      "timestamp": 1796368408852,
+      "utcIso": "2026-12-04T07:13:28.852Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    },
+    {
+      "id": 2283,
+      "timestamp": 1796368408828,
+      "utcIso": "2026-12-04T07:13:28.828Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Notification received pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e summary=true"
+    },
+    {
+      "id": 2282,
+      "timestamp": 1796368406493,
+      "utcIso": "2026-12-04T07:13:26.493Z",
+      "level": "INFO",
+      "tag": "Removal",
+      "message": "Removed keyHash=b7a85a5cedcd reason=WHATSAPP_CANCELED updatedRows=2"
+    },
+    {
+      "id": 2281,
+      "timestamp": 1796368026643,
+      "utcIso": "2026-12-04T07:07:06.643Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=4, missedInserted=0, alreadyPresent=4, skippedSummaries=1"
+    },
+    {
+      "id": 2280,
+      "timestamp": 1796368025886,
+      "utcIso": "2026-12-04T07:07:05.886Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 4"
+    },
+    {
+      "id": 2279,
+      "timestamp": 1796367848164,
+      "utcIso": "2026-12-04T07:04:08.164Z",
+      "level": "INFO",
+      "tag": "ListenerSync",
+      "message": "Synced active notifications: payloads=4, missedInserted=0, alreadyPresent=4, skippedSummaries=1"
+    },
+    {
+      "id": 2278,
+      "timestamp": 1796367847994,
+      "utcIso": "2026-12-04T07:04:07.994Z",
+      "level": "INFO",
+      "tag": "ListenerService",
+      "message": "Service connected. Active com.whatsapp notifications in shade: 4"
+    },
+    {
+      "id": 2277,
+      "timestamp": 1796367715994,
+      "utcIso": "2026-12-04T07:01:55.994Z",
+      "level": "INFO",
+      "tag": "CaptureRepo",
+      "message": "[onNotificationPosted] pkg=com.whatsapp notifId=1 keyHash=cb4d7d1e364e strategy=EXTRA_TEXT_LINES status=HIDDEN_PREVIEW outcome=SKIPPED_UMBRELLA_SUMMARY"
+    }
+  ]
+}

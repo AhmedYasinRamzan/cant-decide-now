@@ -7,11 +7,26 @@ import com.example.data.local.CapturedNotificationDao
 import com.example.data.local.CapturedNotificationEntity
 import com.example.data.local.DiagnosticLogDao
 import com.example.data.local.DiagnosticLogEntity
+import com.example.data.local.DiscoveredGroupDao
+import com.example.data.local.DiscoveredGroupEntity
+import com.example.data.local.WhitelistDryRunStorage
 import com.example.data.model.CaptureStatus
 import com.example.data.model.DiagnosticLevel
 import com.example.data.model.ExtractedMessageItem
 import com.example.data.model.ExtractedNotificationPayload
+import com.example.data.model.GroupDiscoveryCandidate
+import com.example.data.model.GroupDiscoveryRejectionReason
+import com.example.data.model.GroupDiscoveryResult
+import com.example.data.model.WhatsAppGroupDiscovery
+import com.example.data.model.WhatsAppGroupWhitelist
+import com.example.data.model.WhitelistDryRunEvaluation
+import com.example.data.model.WhitelistDryRunOutcome
+import com.example.data.model.WhitelistDryRunSummary
+import com.example.diagnostics.DiagnosticAppInfo
+import com.example.diagnostics.DiagnosticExportPayload
+import com.example.diagnostics.DiagnosticSanitizer
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -22,7 +37,10 @@ class NotificationRepository(
     private val notificationDao: CapturedNotificationDao,
     private val diagnosticLogDao: DiagnosticLogDao,
     private val statsDao: CaptureStatsDao,
-    private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() }
+    private val discoveredGroupDao: DiscoveredGroupDao? = null,
+    private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
+    private val whitelistDryRunStorage: WhitelistDryRunStorage? = null,
+    private val enforceSelectedGroupFilter: Boolean = false
 ) {
     private val writeMutex = Mutex()
 
@@ -30,6 +48,24 @@ class NotificationRepository(
     val uniqueMessageCount: Flow<Int> = notificationDao.observeUniqueCount()
     val diagnosticLogs: Flow<List<DiagnosticLogEntity>> = diagnosticLogDao.observeRecent()
     val captureStats: Flow<CaptureStatsEntity> = statsDao.observeStats().map { it ?: CaptureStatsEntity() }
+    val discoveredGroups: Flow<List<DiscoveredGroupEntity>> =
+        discoveredGroupDao?.observeAll() ?: flowOf(emptyList())
+    val selectedGroupCount: Flow<Int> =
+        discoveredGroupDao?.observeSelectedCount() ?: flowOf(0)
+    val discoveredGroupCount: Flow<Int> =
+        discoveredGroupDao?.observeTotalCount() ?: flowOf(0)
+
+    val statusBreakdown: Flow<Map<CaptureStatus, Int>> = notificationDao.observeStatusBreakdown().map { rows ->
+        val rawMap = rows.associate { it.captureStatus to it.count }
+        CaptureStatus.entries.associateWith { status -> rawMap[status.name] ?: 0 }
+    }
+
+    val categoryBreakdown: Flow<Map<String, Int>> = notificationDao.observeCategoryBreakdown().map { rows ->
+        rows.associate { it.category to it.count }
+    }
+
+    val whitelistDryRunSummary: Flow<WhitelistDryRunSummary> =
+        whitelistDryRunStorage?.summary ?: flowOf(WhitelistDryRunSummary())
 
     fun observeNotificationById(id: Long): Flow<CapturedNotificationEntity?> =
         notificationDao.observeById(id)
@@ -38,64 +74,145 @@ class NotificationRepository(
         payload: ExtractedNotificationPayload,
         source: String = "onNotificationPosted"
     ) {
+        val dryRunEval = WhatsAppGroupWhitelist.evaluateDryRun(payload)
+        val discoveryResult = WhatsAppGroupDiscovery.evaluateCandidate(payload)
         writeMutex.withLock {
-            runInTransaction {
-                if (payload.shouldSkipAsRedundantSummary) {
-                    addDiagnosticLogInternal(
-                        DiagnosticLevel.INFO,
-                        "CaptureRepo",
-                        "[$source] pkg=${payload.packageName} notifId=${payload.notificationId} keyHash=${anonymizeKey(payload.notificationKey)} status=SKIPPED_UMBRELLA_SUMMARY"
+            try {
+                runInTransaction {
+                    val dryRunSuffix = formatDryRunLogSuffix(dryRunEval)
+                    val now = System.currentTimeMillis()
+                    if (payload.shouldSkipAsRedundantSummary) {
+                        addDiagnosticLogInternal(
+                            DiagnosticLevel.INFO,
+                            "CaptureRepo",
+                            "[$source] pkg=${payload.packageName} notifId=${payload.notificationId} keyHash=${anonymizeKey(payload.notificationKey)} strategy=${payload.extractionStrategy} status=${payload.captureStatus.name} outcome=SKIPPED_UMBRELLA_SUMMARY $dryRunSuffix"
+                        )
+                        return@runInTransaction
+                    }
+
+                    val isGroupSelected = when (discoveryResult) {
+                        is GroupDiscoveryResult.Discovered -> {
+                            recordGroupDiscoveryLocked(
+                                candidate = discoveryResult.candidate,
+                                source = source,
+                                now = now
+                            )
+                        }
+                        is GroupDiscoveryResult.Rejected -> false
+                    }
+
+                    if (enforceSelectedGroupFilter) {
+                        val shouldIgnore = discoveryResult !is GroupDiscoveryResult.Discovered || !isGroupSelected
+                        if (shouldIgnore) {
+                            val filterOutcome = when (discoveryResult) {
+                                is GroupDiscoveryResult.Discovered ->
+                                    "DISCOVERED_GROUP_UNSELECTED groupHash=${WhatsAppGroupWhitelist.anonymizeIdentifier(discoveryResult.candidate.normalizedName)}"
+                                is GroupDiscoveryResult.Rejected -> when (discoveryResult.reason) {
+                                    GroupDiscoveryRejectionReason.MISSING_EXPLICIT_GROUP_METADATA -> "IGNORED_PERSONAL_OR_DIRECT"
+                                    GroupDiscoveryRejectionReason.SUMMARY_NOTIFICATION -> "IGNORED_SUMMARY"
+                                    GroupDiscoveryRejectionReason.CALL_NOTIFICATION -> "IGNORED_CALL"
+                                    GroupDiscoveryRejectionReason.NON_CONVERSATION_STATUS -> "IGNORED_NON_CONVERSATION"
+                                    GroupDiscoveryRejectionReason.GENERIC_OR_BLANK_TITLE -> "IGNORED_GENERIC_TITLE"
+                                }
+                            }
+                            addDiagnosticLogInternal(
+                                DiagnosticLevel.INFO,
+                                "GroupFilter",
+                                "[$source] pkg=${payload.packageName} notifId=${payload.notificationId} keyHash=${anonymizeKey(payload.notificationKey)} status=${payload.captureStatus.name} outcome=$filterOutcome $dryRunSuffix"
+                            )
+                            return@runInTransaction
+                        }
+                    }
+
+                    val result = persistPayloadLocked(payload)
+                    val currentStats = statsDao.getStats() ?: CaptureStatsEntity()
+                    val resolvedStatus = resolveStatus(payload, result.keyWasActive)
+                    val outcome = when {
+                        result.insertedCount > 0 && result.duplicateCount > 0 -> "MIXED"
+                        result.insertedCount > 0 && result.keyWasActive -> "UPDATED"
+                        result.insertedCount > 0 -> "INSERTED"
+                        result.duplicateCount > 0 -> "DUPLICATE_FILTERED"
+                        else -> "NO_CHANGE"
+                    }
+
+                    val updatedStats = currentStats.copy(
+                        totalNotificationsCaptured = currentStats.totalNotificationsCaptured + 1,
+                        duplicatesFiltered = currentStats.duplicatesFiltered + result.duplicateCount,
+                        updatesProcessed = currentStats.updatesProcessed + if (result.keyWasActive) 1 else 0,
+                        lastCapturedAt = now
                     )
-                    return@runInTransaction
-                }
+                    statsDao.upsert(updatedStats)
 
-                val result = persistPayloadLocked(payload)
-                val currentStats = statsDao.getStats() ?: CaptureStatsEntity()
-                val now = System.currentTimeMillis()
-
-                val updatedStats = currentStats.copy(
-                    totalNotificationsCaptured = currentStats.totalNotificationsCaptured + 1,
-                    duplicatesFiltered = currentStats.duplicatesFiltered + result.duplicateCount,
-                    updatesProcessed = currentStats.updatesProcessed + if (result.keyWasActive) 1 else 0,
-                    lastCapturedAt = now
-                )
-                statsDao.upsert(updatedStats)
-
-                val level = if (
-                    payload.isHiddenPreview ||
-                    payload.isTruncated ||
-                    payload.captureStatus == CaptureStatus.EMPTY ||
-                    payload.captureStatus == CaptureStatus.UNSUPPORTED_FORMAT
-                ) {
-                    DiagnosticLevel.WARN
-                } else {
-                    DiagnosticLevel.INFO
+                    val level = if (
+                        payload.isHiddenPreview ||
+                        payload.isTruncated ||
+                        resolvedStatus == CaptureStatus.EMPTY ||
+                        resolvedStatus == CaptureStatus.UNSUPPORTED_FORMAT
+                    ) {
+                        DiagnosticLevel.WARN
+                    } else {
+                        DiagnosticLevel.INFO
+                    }
+                    val summaryMsg = buildString {
+                        append("[$source] pkg=${payload.packageName} notifId=${payload.notificationId} ")
+                        append("keyHash=${anonymizeKey(payload.notificationKey)} ")
+                        append("strategy=${payload.extractionStrategy} status=${resolvedStatus.name} outcome=$outcome ")
+                        append("items=${result.totalItems} inserted=${result.insertedCount} dupes=${result.duplicateCount} ")
+                        append("summary=${payload.isGroupSummary} hidden=${payload.isHiddenPreview} truncated=${payload.isTruncated} ")
+                        append(dryRunSuffix)
+                    }
+                    addDiagnosticLogInternal(level, "CaptureRepo", summaryMsg)
                 }
-                val summaryMsg = buildString {
-                    append("[$source] pkg=${payload.packageName} notifId=${payload.notificationId} ")
-                    append("keyHash=${anonymizeKey(payload.notificationKey)} ")
-                    append("items=${result.totalItems} inserted=${result.insertedCount} dupes=${result.duplicateCount} ")
-                    append("status=${payload.captureStatus.name} summary=${payload.isGroupSummary} hidden=${payload.isHiddenPreview} truncated=${payload.isTruncated}")
-                }
-                addDiagnosticLogInternal(level, "CaptureRepo", summaryMsg)
+                whitelistDryRunStorage?.recordEvaluation(dryRunEval, isSync = false)
+            } catch (err: Exception) {
+                Log.e("MyUniGroups/Database", "Transaction failed op=recordPostedNotification error=${DiagnosticSanitizer.sanitizeThrowable(err)}")
+                throw err
             }
         }
     }
 
     suspend fun syncActiveNotifications(payloads: List<ExtractedNotificationPayload>) {
+        val dryRunEvaluations = payloads.map { WhatsAppGroupWhitelist.evaluateDryRun(it) }
+        val discoveryEvaluations = payloads.map { WhatsAppGroupDiscovery.evaluateCandidate(it) }
         writeMutex.withLock {
             runInTransaction {
+                val now = System.currentTimeMillis()
                 var totalInserted = 0
                 var totalAlreadySynced = 0
                 var skippedSummaries = 0
+                var ignoredUnselectedGroups = 0
+                var ignoredPersonalOrOther = 0
+                var discoveredGroupsEvaluated = 0
 
-                payloads.forEach { payload ->
+                payloads.forEachIndexed { index, payload ->
                     if (payload.shouldSkipAsRedundantSummary) {
                         skippedSummaries++
                     } else {
-                        val result = persistPayloadLocked(payload, isSync = true)
-                        totalInserted += result.insertedCount
-                        totalAlreadySynced += result.duplicateCount
+                        val discoveryResult = discoveryEvaluations[index]
+                        val isGroupSelected = when (discoveryResult) {
+                            is GroupDiscoveryResult.Discovered -> {
+                                discoveredGroupsEvaluated++
+                                recordGroupDiscoveryLocked(
+                                    candidate = discoveryResult.candidate,
+                                    source = "syncActiveNotifications",
+                                    now = now
+                                )
+                            }
+                            is GroupDiscoveryResult.Rejected -> false
+                        }
+
+                        val shouldPersist = !enforceSelectedGroupFilter ||
+                            (discoveryResult is GroupDiscoveryResult.Discovered && isGroupSelected)
+
+                        if (shouldPersist) {
+                            val result = persistPayloadLocked(payload, isSync = true)
+                            totalInserted += result.insertedCount
+                            totalAlreadySynced += result.duplicateCount
+                        } else if (discoveryResult is GroupDiscoveryResult.Discovered) {
+                            ignoredUnselectedGroups++
+                        } else {
+                            ignoredPersonalOrOther++
+                        }
                     }
                 }
 
@@ -109,12 +226,56 @@ class NotificationRepository(
                     )
                 }
 
+                val matchedCount = dryRunEvaluations.count { it.outcome == WhitelistDryRunOutcome.MATCHED_APPROVED_GROUP }
+                val nonWhitelistGroupCount = dryRunEvaluations.count { it.outcome == WhitelistDryRunOutcome.REJECTED_NON_WHITELISTED_GROUP }
+                val directChatCount = dryRunEvaluations.count { it.outcome == WhitelistDryRunOutcome.REJECTED_DIRECT_OR_PERSONAL_CHAT }
+                val summaryOutcomeCount = dryRunEvaluations.count { it.outcome == WhitelistDryRunOutcome.SKIPPED_UMBRELLA_OR_SUMMARY }
+                val otherOutcomeCount = dryRunEvaluations.count { it.outcome == WhitelistDryRunOutcome.IGNORED_NON_CONVERSATION }
+
                 addDiagnosticLogInternal(
                     DiagnosticLevel.INFO,
                     "ListenerSync",
-                    "Synced active notifications: payloads=${payloads.size}, missedInserted=$totalInserted, alreadyPresent=$totalAlreadySynced, skippedSummaries=$skippedSummaries"
+                    "Synced active notifications: payloads=${payloads.size}, missedInserted=$totalInserted, alreadyPresent=$totalAlreadySynced, skippedSummaries=$skippedSummaries, " +
+                        "discoveredGroups=$discoveredGroupsEvaluated, ignoredUnselectedGroups=$ignoredUnselectedGroups, ignoredOther=$ignoredPersonalOrOther, " +
+                        "dryRunMatched=$matchedCount, dryRunNonWhitelistGrp=$nonWhitelistGroupCount, dryRunDirect=$directChatCount, dryRunSummary=$summaryOutcomeCount, dryRunOther=$otherOutcomeCount"
                 )
             }
+            whitelistDryRunStorage?.recordBatch(dryRunEvaluations, isSync = true)
+        }
+    }
+
+    private suspend fun recordGroupDiscoveryLocked(
+        candidate: GroupDiscoveryCandidate,
+        source: String,
+        now: Long
+    ): Boolean {
+        val dao = discoveredGroupDao ?: return false
+        val existing = dao.getByNormalizedName(candidate.normalizedName)
+        return if (existing == null) {
+            dao.insertIgnore(
+                DiscoveredGroupEntity(
+                    normalizedName = candidate.normalizedName,
+                    displayName = candidate.displayName,
+                    isSelected = false,
+                    firstDiscoveredAt = now,
+                    lastSeenAt = now,
+                    seenNotificationCount = 1,
+                    shortcutIdHash = candidate.shortcutIdHash,
+                    tagHash = candidate.tagHash,
+                    lastDiscoverySource = source
+                )
+            )
+            false
+        } else {
+            dao.touchDiscoveredGroup(
+                normalizedName = candidate.normalizedName,
+                displayName = candidate.displayName,
+                lastSeenAt = now,
+                shortcutIdHash = candidate.shortcutIdHash,
+                tagHash = candidate.tagHash,
+                source = source
+            )
+            existing.isSelected
         }
     }
 
@@ -344,20 +505,116 @@ class NotificationRepository(
     }
 
     private suspend fun addDiagnosticLogInternal(level: DiagnosticLevel, tag: String, message: String) {
+        val safeTag = DiagnosticSanitizer.sanitizeTag(tag)
+        val safeMessage = DiagnosticSanitizer.sanitizeText(message)
         when (level) {
-            DiagnosticLevel.INFO -> Log.i("MyUniGroups/$tag", message)
-            DiagnosticLevel.WARN -> Log.w("MyUniGroups/$tag", message)
-            DiagnosticLevel.ERROR -> Log.e("MyUniGroups/$tag", message)
+            DiagnosticLevel.INFO -> Log.i("MyUniGroups/$safeTag", safeMessage)
+            DiagnosticLevel.WARN -> Log.w("MyUniGroups/$safeTag", safeMessage)
+            DiagnosticLevel.ERROR -> Log.e("MyUniGroups/$safeTag", safeMessage)
         }
         diagnosticLogDao.insert(
             DiagnosticLogEntity(
                 timestamp = System.currentTimeMillis(),
                 level = level.name,
-                tag = tag,
-                message = message
+                tag = safeTag,
+                message = safeMessage
             )
         )
         diagnosticLogDao.trimOld()
+    }
+
+    suspend fun checkDatabaseHealth(): String {
+        return runCatching {
+            val stored = notificationDao.getUniqueCount()
+            val logs = diagnosticLogDao.getCount()
+            val groups = discoveredGroupDao?.getTotalCount() ?: 0
+            val selected = discoveredGroupDao?.getSelectedCount() ?: 0
+            statsDao.getStats()
+            "Healthy · SQLite WAL ($stored stored, $selected/$groups groups, $logs logs)"
+        }.getOrElse { err ->
+            "Error (${DiagnosticSanitizer.sanitizeThrowable(err)})"
+        }
+    }
+
+    suspend fun buildDiagnosticExportPayload(
+        appInfoProvider: (databaseStatus: String) -> DiagnosticAppInfo
+    ): DiagnosticExportPayload {
+        val dbHealth = checkDatabaseHealth()
+        val stats = statsDao.getStats() ?: CaptureStatsEntity()
+        val uniqueCount = notificationDao.getUniqueCount()
+        val rawStatuses = notificationDao.getStatusBreakdown().associate { it.captureStatus to it.count }
+        val statusCounts = CaptureStatus.entries.associateWith { status -> rawStatuses[status.name] ?: 0 }
+        val categoryCounts = notificationDao.getCategoryBreakdown().associate { it.category to it.count }
+        val logs = diagnosticLogDao.getRecentSnapshot().map { DiagnosticSanitizer.sanitizeLogEntry(it) }
+        val totalGroups = discoveredGroupDao?.getTotalCount() ?: 0
+        val selectedGroups = discoveredGroupDao?.getSelectedCount() ?: 0
+
+        return DiagnosticExportPayload(
+            appInfo = appInfoProvider(dbHealth),
+            captureStats = stats,
+            uniqueStoredNotifications = uniqueCount,
+            statusCounts = statusCounts,
+            categoryCounts = categoryCounts,
+            diagnosticLogs = logs,
+            whitelistDryRunSummary = whitelistDryRunStorage?.snapshot() ?: WhitelistDryRunSummary(),
+            discoveredGroupCount = totalGroups,
+            selectedGroupCount = selectedGroups
+        )
+    }
+
+    suspend fun setGroupSelected(groupId: Long, selected: Boolean) {
+        val dao = discoveredGroupDao ?: return
+        writeMutex.withLock {
+            runInTransaction {
+                val updated = dao.setSelectedById(groupId, selected)
+                addDiagnosticLogInternal(
+                    DiagnosticLevel.INFO,
+                    "GroupSelection",
+                    "Updated monitored group selection groupId=$groupId selected=$selected rows=$updated"
+                )
+            }
+        }
+    }
+
+    suspend fun ensureGroupSelectedForMonitoring(
+        displayName: String,
+        shortcutIdHash: String? = null,
+        tagHash: String? = null
+    ) {
+        val dao = discoveredGroupDao ?: return
+        val cleanDisplay = WhatsAppGroupDiscovery.sanitizeDisplayName(displayName)
+        val normalized = WhatsAppGroupWhitelist.normalizeGroupTitle(cleanDisplay)
+        if (cleanDisplay.isEmpty() || normalized.isEmpty()) return
+        writeMutex.withLock {
+            runInTransaction {
+                val now = System.currentTimeMillis()
+                val existing = dao.getByNormalizedName(normalized)
+                if (existing == null) {
+                    dao.insertIgnore(
+                        DiscoveredGroupEntity(
+                            normalizedName = normalized,
+                            displayName = cleanDisplay,
+                            isSelected = true,
+                            firstDiscoveredAt = now,
+                            lastSeenAt = now,
+                            seenNotificationCount = 0,
+                            shortcutIdHash = shortcutIdHash,
+                            tagHash = tagHash,
+                            lastDiscoverySource = "manualOrTestSelection"
+                        )
+                    )
+                } else if (!existing.isSelected) {
+                    dao.setSelectedById(existing.id, true)
+                }
+            }
+        }
+    }
+
+    suspend fun clearDiscoveredGroups() {
+        val dao = discoveredGroupDao ?: return
+        writeMutex.withLock {
+            dao.deleteAll()
+        }
     }
 
     suspend fun deleteNotificationById(id: Long) {
@@ -373,6 +630,7 @@ class NotificationRepository(
                 diagnosticLogDao.deleteAll()
                 statsDao.reset()
             }
+            whitelistDryRunStorage?.clearAll()
         }
     }
 
@@ -380,6 +638,21 @@ class NotificationRepository(
         writeMutex.withLock {
             diagnosticLogDao.deleteAll()
         }
+    }
+
+    suspend fun resetWhitelistDryRunStats() {
+        writeMutex.withLock {
+            whitelistDryRunStorage?.clearAll()
+        }
+    }
+
+    private fun formatDryRunLogSuffix(eval: WhitelistDryRunEvaluation): String {
+        val slotLabel = eval.titleMatch.entry?.let { "G${it.slot}" } ?: "none"
+        val shortcutHash = eval.shortcutIdHash ?: "none"
+        val tagHash = eval.tagHash ?: "none"
+        return "dryRun=${eval.outcome.name} slot=$slotLabel match=${eval.titleMatch.matchKind.name} " +
+            "msGrp=${eval.messagingStyleIsGroupConversation} extraGrp=${eval.extraIsGroupConversation} " +
+            "shortcutHash=$shortcutHash tagHash=$tagHash"
     }
 
     private data class PersistResult(

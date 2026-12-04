@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import com.example.data.model.CaptureStatus
 import com.example.data.model.ExtractedMessageItem
 import com.example.data.model.ExtractedNotificationPayload
+import com.example.data.model.WhatsAppGroupWhitelist
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -59,7 +60,15 @@ object WhatsAppNotificationExtractor {
         val extraConversationTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.trim()
         val extraSubText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim()
         val extraSummaryText = extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()?.trim()
+        val hasExtraIsGroupKey = extras.containsKey(Notification.EXTRA_IS_GROUP_CONVERSATION)
         val extraIsGroupFlag = extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)
+        val explicitExtraIsGroupFlag: Boolean? = if (hasExtraIsGroupKey) extraIsGroupFlag else null
+        val shortcutId = notification.shortcutId?.takeIf { it.isNotBlank() }
+        val locusId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            notification.locusId?.id?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
         val extraTextLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             ?.mapNotNull { it?.toString()?.trim()?.takeIf(String::isNotBlank) }
             ?: emptyList()
@@ -67,6 +76,7 @@ object WhatsAppNotificationExtractor {
         val messagingStyle = runCatching {
             NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
         }.getOrNull()
+        val messagingStyleIsGroupFlag: Boolean? = messagingStyle?.isGroupConversation
 
         val styleMessages = extractMessagingStyleMessages(messagingStyle, extras, sbn.postTime)
 
@@ -271,21 +281,7 @@ object WhatsAppNotificationExtractor {
 
         val primaryMessageText = effectiveMessages.lastOrNull()?.messageText.orEmpty()
 
-        val rawJson = buildRawExtrasJson(
-            sbn = sbn,
-            notification = notification,
-            extras = extras,
-            messagingStyle = messagingStyle,
-            extractedMessages = effectiveMessages,
-            hasSiblingChildNotifications = hasSiblingChildNotifications,
-            shouldSkipAsRedundantSummary = shouldSkipAsRedundantSummary,
-            captureStatus = status,
-            sourceStrategy = sourceStrategy,
-            hasCustomContentView = hasCustomContentView,
-            isTruncated = isTruncated
-        )
-
-        return ExtractedNotificationPayload(
+        val basePayload = ExtractedNotificationPayload(
             packageName = sbn.packageName,
             notificationKey = sbn.key,
             notificationId = sbn.id,
@@ -304,9 +300,39 @@ object WhatsAppNotificationExtractor {
             messages = effectiveMessages,
             primarySender = primarySender,
             primaryMessageText = primaryMessageText,
-            rawExtrasJson = rawJson,
-            shouldSkipAsRedundantSummary = shouldSkipAsRedundantSummary
+            rawExtrasJson = "",
+            shouldSkipAsRedundantSummary = shouldSkipAsRedundantSummary,
+            extractionStrategy = sourceStrategy,
+            shortcutId = shortcutId,
+            locusId = locusId,
+            messagingStyleIsGroupConversation = messagingStyleIsGroupFlag,
+            extraIsGroupConversation = explicitExtraIsGroupFlag,
+            conversationTitleRaw = resolvedConversationTitle
         )
+
+        val dryRunEvaluation = WhatsAppGroupWhitelist.evaluateDryRun(basePayload)
+
+        val rawJson = buildRawExtrasJson(
+            sbn = sbn,
+            notification = notification,
+            extras = extras,
+            messagingStyle = messagingStyle,
+            extractedMessages = effectiveMessages,
+            hasSiblingChildNotifications = hasSiblingChildNotifications,
+            shouldSkipAsRedundantSummary = shouldSkipAsRedundantSummary,
+            captureStatus = status,
+            sourceStrategy = sourceStrategy,
+            hasCustomContentView = hasCustomContentView,
+            isTruncated = isTruncated,
+            shortcutId = shortcutId,
+            locusId = locusId,
+            explicitExtraIsGroupFlag = explicitExtraIsGroupFlag,
+            extraConversationTitlePresent = !extraConversationTitle.isNullOrBlank(),
+            derivedIsGroupConversation = isGroupConversation,
+            dryRunEvaluation = dryRunEvaluation
+        )
+
+        return basePayload.copy(rawExtrasJson = rawJson)
     }
 
     private fun extractMessagingStyleMessages(
@@ -551,7 +577,13 @@ object WhatsAppNotificationExtractor {
         captureStatus: CaptureStatus,
         sourceStrategy: String,
         hasCustomContentView: Boolean,
-        isTruncated: Boolean
+        isTruncated: Boolean,
+        shortcutId: String?,
+        locusId: String?,
+        explicitExtraIsGroupFlag: Boolean?,
+        extraConversationTitlePresent: Boolean,
+        derivedIsGroupConversation: Boolean,
+        dryRunEvaluation: com.example.data.model.WhitelistDryRunEvaluation
     ): String {
         val root = JSONObject()
 
@@ -561,6 +593,8 @@ object WhatsAppNotificationExtractor {
             put("id", sbn.id)
             put("tag", sbn.tag ?: JSONObject.NULL)
             put("groupKey", sbn.groupKey ?: JSONObject.NULL)
+            put("shortcutId", shortcutId ?: JSONObject.NULL)
+            put("locusId", locusId ?: JSONObject.NULL)
             put("postTime", sbn.postTime)
             put("when", notification.`when`)
             put("category", notification.category ?: JSONObject.NULL)
@@ -577,11 +611,26 @@ object WhatsAppNotificationExtractor {
             put("captureStatus", captureStatus.name)
             put("sourceStrategy", sourceStrategy)
             put("hasMessagingStyle", messagingStyle != null)
+            put("messagingStyleIsGroupConversation", messagingStyle?.isGroupConversation ?: JSONObject.NULL)
+            put("extraIsGroupConversation", explicitExtraIsGroupFlag ?: JSONObject.NULL)
+            put("extraConversationTitlePresent", extraConversationTitlePresent)
+            put("derivedIsGroupConversation", derivedIsGroupConversation)
             put("hasExtraMessages", extras.containsKey(Notification.EXTRA_MESSAGES))
             put("hasBigText", extras.containsKey(Notification.EXTRA_BIG_TEXT))
             put("hasTextLines", extras.containsKey(Notification.EXTRA_TEXT_LINES))
             put("hasCustomContentView", hasCustomContentView)
             put("isTruncated", isTruncated)
+            put(
+                "whitelistDryRun",
+                JSONObject().apply {
+                    put("outcome", dryRunEvaluation.outcome.name)
+                    put("matchKind", dryRunEvaluation.titleMatch.matchKind.name)
+                    put("whitelistSlot", dryRunEvaluation.titleMatch.entry?.slot ?: JSONObject.NULL)
+                    put("hasExplicitGroupFlag", dryRunEvaluation.hasExplicitGroupFlag)
+                    put("hasTitleOnlyGroupAmbiguity", dryRunEvaluation.hasTitleOnlyGroupAmbiguity)
+                    put("matchedNameWithoutExplicitGroupFlag", dryRunEvaluation.matchedNameWithoutExplicitGroupFlag)
+                }
+            )
         }
         root.put("extractionDiagnostics", diagnosticsObj)
 

@@ -12,42 +12,42 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private val AppleBrandLightColorScheme = lightColorScheme(
-    primary = BrandRose,
-    onPrimary = RoseOnPrimary,
+private val FigmaWarmLightColorScheme = lightColorScheme(
+    primary = FigmaRed,
+    onPrimary = Color.White,
     primaryContainer = RoseContainer,
-    onPrimaryContainer = RoseDarkText,
-    secondary = BrandGold,
-    onSecondary = GoldOnSecondary,
-    secondaryContainer = BrandButtercream,
-    onSecondaryContainer = BrandForest,
-    tertiary = BrandForest,
+    onPrimaryContainer = FigmaRed,
+    secondary = FigmaOrange,
+    onSecondary = Color.White,
+    secondaryContainer = GoldContainer,
+    onSecondaryContainer = FigmaOrangeText,
+    tertiary = FigmaBrown,
     onTertiary = Color.White,
-    tertiaryContainer = ForestLightTint,
-    onTertiaryContainer = BrandForest,
-    background = GroupedBackground,
-    onBackground = BrandForest,
-    surface = SurfaceWhite,
-    onSurface = BrandForest,
-    surfaceVariant = SurfaceSearchField,
-    onSurfaceVariant = ForestMuted,
-    surfaceContainerLowest = SurfaceWhite,
-    surfaceContainerLow = GroupedBackground,
-    surfaceContainer = SurfaceWhite,
-    surfaceContainerHigh = SurfaceSearchField,
-    surfaceContainerHighest = Color(0xFFE3E0D3),
-    outline = ForestHairline,
-    outlineVariant = ForestHairline,
-    error = ErrorRose,
-    onError = OnErrorWhite,
+    tertiaryContainer = StatusActiveContainer,
+    onTertiaryContainer = FigmaGreenText,
+    background = FigmaCanvas,
+    onBackground = FigmaBrown,
+    surface = FigmaSurface,
+    onSurface = FigmaBrown,
+    surfaceVariant = FigmaSoft,
+    onSurfaceVariant = FigmaMuted,
+    surfaceContainerLowest = FigmaSurface,
+    surfaceContainerLow = FigmaCanvas,
+    surfaceContainer = FigmaSurface,
+    surfaceContainerHigh = FigmaSoft,
+    surfaceContainerHighest = FigmaSegmentedTrack,
+    outline = FigmaLine,
+    outlineVariant = FigmaLine,
+    error = FigmaRed,
+    onError = Color.White,
     errorContainer = ErrorRoseContainer,
-    onErrorContainer = OnErrorRoseContainer
+    onErrorContainer = FigmaRed
 )
 
 val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
+    small = RoundedCornerShape(13.dp),
+    medium = RoundedCornerShape(17.dp),
     large = RoundedCornerShape(22.dp)
 )
 
@@ -55,7 +55,7 @@ object AppSpacing {
     val xs: Dp = 4.dp
     val sm: Dp = 8.dp
     val md: Dp = 12.dp
-    val lg: Dp = 16.dp
+    val lg: Dp = 18.dp
     val xl: Dp = 24.dp
 }
 
@@ -81,12 +81,12 @@ val LocalSemanticColors = staticCompositionLocalOf {
         successContainer = StatusActiveContainer,
         warning = StatusGoldText,
         warningContainer = StatusGoldContainer,
-        info = BrandForest,
+        info = FigmaBrown,
         infoContainer = ForestLightTint,
-        border = ForestHairline,
-        heroDark = BrandForest,
-        heroGold = BrandGold,
-        heroCream = BrandButtercream
+        border = FigmaLine,
+        heroDark = FigmaBrown,
+        heroGold = FigmaOrange,
+        heroCream = FigmaSurface
     )
 }
 
@@ -100,17 +100,17 @@ fun NoticeCaptureTheme(
         successContainer = StatusActiveContainer,
         warning = StatusGoldText,
         warningContainer = StatusGoldContainer,
-        info = BrandForest,
+        info = FigmaBrown,
         infoContainer = ForestLightTint,
-        border = ForestHairline,
-        heroDark = BrandForest,
-        heroGold = BrandGold,
-        heroCream = BrandButtercream
+        border = FigmaLine,
+        heroDark = FigmaBrown,
+        heroGold = FigmaOrange,
+        heroCream = FigmaSurface
     )
 
     CompositionLocalProvider(LocalSemanticColors provides semanticColors) {
         MaterialTheme(
-            colorScheme = AppleBrandLightColorScheme,
+            colorScheme = FigmaWarmLightColorScheme,
             typography = AppTypography,
             shapes = AppShapes,
             content = content

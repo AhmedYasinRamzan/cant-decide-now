@@ -2,43 +2,57 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// User-specified 4-color brand palette
-val BrandRose = Color(0xFFE62E73)
-val BrandButtercream = Color(0xFFFAED8F)
-val BrandGold = Color(0xFFE0B81F)
-val BrandForest = Color(0xFF0F261F)
+// Figma Make design tokens (--red, --orange, --brown, --green, --canvas, --surface, --muted, --line, --soft)
+val FigmaRed = Color(0xFFA32100)
+val FigmaOrange = Color(0xFFFF7340)
+val FigmaOrangeText = Color(0xFFC74617)
+val FigmaBrown = Color(0xFF362304)
+val FigmaGreen = Color(0xFF23C17C)
+val FigmaGreenText = Color(0xFF12865A)
 
-// Derived tint & surface tokens (Apple HIG grouped light aesthetic)
+val FigmaCanvas = Color(0xFFF7F5F1)
+val FigmaSurface = Color(0xFFFFFEFB)
+val FigmaMuted = Color(0xFF7C756C)
+val FigmaLine = Color(0xFFE9E4DC)
+val FigmaSoft = Color(0xFFF0ECE6)
+val FigmaSegmentedTrack = Color(0xFFEBE7E1)
+
+// Semantic brand aliases harmonized to the Figma Make palette so all screens share one cohesive system
+val BrandRose = FigmaRed
+val BrandButtercream = Color(0xFFE8F8F1)
+val BrandGold = FigmaOrange
+val BrandForest = FigmaBrown
+
 val RoseOnPrimary = Color(0xFFFFFFFF)
-val RoseContainer = Color(0xFFFDE8F0)
-val RoseDarkText = Color(0xFFA8174E)
+val RoseContainer = Color(0x17A32100)
+val RoseDarkText = FigmaRed
 
-val GoldOnSecondary = BrandForest
-val GoldContainer = BrandButtercream
-val GoldTextOnLight = Color(0xFF6B5500)
+val GoldOnSecondary = FigmaBrown
+val GoldContainer = Color(0x1FFF7340)
+val GoldTextOnLight = FigmaOrangeText
 
-val ForestLightTint = Color(0xFFE6ECE9)
-val ForestMuted = Color(0xFF4A5E57)
-val ForestHairline = Color(0x220F261F)
+val ForestLightTint = Color(0xFFE8F8F1)
+val ForestMuted = FigmaMuted
+val ForestHairline = FigmaLine
 
-val GroupedBackground = Color(0xFFF6F5EE)
-val SurfaceWhite = Color(0xFFFFFFFF)
-val SurfaceSearchField = Color(0xFFECEAE0)
+val GroupedBackground = FigmaCanvas
+val SurfaceWhite = FigmaSurface
+val SurfaceSearchField = FigmaSoft
 
-// Semantic status tokens harmonized strictly with the 4-color palette
-val StatusActiveAccent = BrandButtercream
-val StatusActiveText = BrandForest
-val StatusActiveContainer = ForestLightTint
+// Semantic status tokens harmonized strictly with the Figma Make palette
+val StatusActiveAccent = FigmaGreen
+val StatusActiveText = FigmaGreenText
+val StatusActiveContainer = Color(0x1A23C17C)
 
-val StatusGoldAccent = BrandGold
-val StatusGoldText = Color(0xFF6E5700)
-val StatusGoldContainer = BrandButtercream
+val StatusGoldAccent = FigmaOrange
+val StatusGoldText = FigmaOrangeText
+val StatusGoldContainer = Color(0x1FFF7340)
 
-val StatusRoseAccent = BrandRose
-val StatusRoseText = RoseDarkText
-val StatusRoseContainer = RoseContainer
+val StatusRoseAccent = FigmaRed
+val StatusRoseText = FigmaRed
+val StatusRoseContainer = Color(0x17A32100)
 
-val ErrorRose = Color(0xFFC91E5D)
+val ErrorRose = FigmaRed
 val OnErrorWhite = Color(0xFFFFFFFF)
-val ErrorRoseContainer = RoseContainer
-val OnErrorRoseContainer = Color(0xFF690D30)
+val ErrorRoseContainer = Color(0x17A32100)
+val OnErrorRoseContainer = FigmaRed

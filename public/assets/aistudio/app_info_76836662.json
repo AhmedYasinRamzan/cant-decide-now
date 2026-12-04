@@ -1,0 +1,19 @@
+{
+  "applicationId": "com.aistudio.noticecapture.wxlkmp",
+  "appVersionName": "1.0",
+  "appVersionCode": 1,
+  "androidVersion": "14",
+  "sdkInt": 34,
+  "manufacturer": "OnePlus",
+  "model": "LE2117",
+  "notificationAccessGranted": true,
+  "listenerConnected": true,
+  "listenerConnectedAt": 1796380737092,
+  "listenerConnectedAtUtc": "2026-12-04T10:38:57.092Z",
+  "listenerDisconnectedAt": null,
+  "listenerDisconnectedAtUtc": null,
+  "activeWhatsAppShadeCount": 2,
+  "databaseStatus": "Healthy · SQLite WAL (426 stored, 300 logs)",
+  "exportedAtEpochMs": 1796380745674,
+  "exportedAtUtc": "2026-12-04T10:39:05.674Z"
+}

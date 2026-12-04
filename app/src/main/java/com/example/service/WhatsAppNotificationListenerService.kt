@@ -8,6 +8,7 @@ import android.util.Log
 import com.example.NoticeCaptureApplication
 import com.example.data.model.DiagnosticLevel
 import com.example.data.repository.NotificationRepository
+import com.example.diagnostics.DiagnosticSanitizer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -208,7 +209,19 @@ class WhatsAppNotificationListenerService : NotificationListenerService() {
                         }
                     }.getOrNull()
                 }
-                application.repository.syncActiveNotifications(payloads)
+                runCatching {
+                    application.repository.syncActiveNotifications(payloads)
+                }.onFailure { err ->
+                    val errName = DiagnosticSanitizer.sanitizeThrowable(err)
+                    Log.e(TAG, "Database sync failed error=$errName")
+                    runCatching {
+                        application.repository.addDiagnosticLog(
+                            DiagnosticLevel.ERROR,
+                            "Database",
+                            "Database sync failed op=syncActiveNotifications error=$errName"
+                        )
+                    }
+                }
             }
 
             is ListenerEvent.Disconnected -> {
@@ -230,27 +243,50 @@ class WhatsAppNotificationListenerService : NotificationListenerService() {
             is ListenerEvent.Posted -> {
                 val sbn = event.sbn
                 val isSummary = (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0
+                val keyHash = NotificationRepository.anonymizeKey(sbn.key)
                 activeShadeItems[sbn.key] = ActiveShadeMeta(sbn.groupKey, isSummary)
                 application.listenerStateTracker.updateActiveWhatsAppCount(activeShadeItems.size)
 
                 runCatching {
+                    application.repository.addDiagnosticLog(
+                        DiagnosticLevel.INFO,
+                        "ListenerService",
+                        "Notification received pkg=${sbn.packageName} notifId=${sbn.id} keyHash=$keyHash summary=$isSummary"
+                    )
+                }
+
+                val payload = runCatching {
                     val hasSiblingChildren = isSummary && hasSiblingChildrenInShade(sbn)
-                    val payload = WhatsAppNotificationExtractor.extract(
+                    WhatsAppNotificationExtractor.extract(
                         sbn = sbn,
                         hasSiblingChildNotifications = hasSiblingChildren
                     )
-                    application.repository.recordPostedNotification(payload, source = "onNotificationPosted")
-                }.onFailure { err ->
-                    Log.e(
-                        TAG,
-                        "Error processing WhatsApp notification pkg=${sbn.packageName} notifId=${sbn.id} error=${err.javaClass.simpleName}"
-                    )
+                }.getOrElse { err ->
+                    val errName = DiagnosticSanitizer.sanitizeThrowable(err)
+                    Log.e(TAG, "Extraction error pkg=${sbn.packageName} notifId=${sbn.id} error=$errName")
                     runCatching {
                         application.repository.addDiagnosticLog(
                             DiagnosticLevel.ERROR,
                             "Extractor",
-                            "Failed to process notification pkg=${sbn.packageName} notifId=${sbn.id} keyHash=${NotificationRepository.anonymizeKey(sbn.key)} error=${err.javaClass.simpleName}"
+                            "Extraction failed pkg=${sbn.packageName} notifId=${sbn.id} keyHash=$keyHash error=$errName"
                         )
+                    }
+                    null
+                }
+
+                if (payload != null) {
+                    runCatching {
+                        application.repository.recordPostedNotification(payload, source = "onNotificationPosted")
+                    }.onFailure { err ->
+                        val errName = DiagnosticSanitizer.sanitizeThrowable(err)
+                        Log.e(TAG, "Database write error pkg=${sbn.packageName} notifId=${sbn.id} error=$errName")
+                        runCatching {
+                            application.repository.addDiagnosticLog(
+                                DiagnosticLevel.ERROR,
+                                "Database",
+                                "Database write failed op=recordPostedNotification notifId=${sbn.id} keyHash=$keyHash error=$errName"
+                            )
+                        }
                     }
                 }
             }
@@ -258,7 +294,19 @@ class WhatsAppNotificationListenerService : NotificationListenerService() {
             is ListenerEvent.Removed -> {
                 activeShadeItems.remove(event.notificationKey)
                 application.listenerStateTracker.updateActiveWhatsAppCount(activeShadeItems.size)
-                application.repository.markNotificationRemoved(event.notificationKey, event.reasonLabel)
+                runCatching {
+                    application.repository.markNotificationRemoved(event.notificationKey, event.reasonLabel)
+                }.onFailure { err ->
+                    val errName = DiagnosticSanitizer.sanitizeThrowable(err)
+                    Log.e(TAG, "Database removal error error=$errName")
+                    runCatching {
+                        application.repository.addDiagnosticLog(
+                            DiagnosticLevel.ERROR,
+                            "Database",
+                            "Database write failed op=markNotificationRemoved keyHash=${NotificationRepository.anonymizeKey(event.notificationKey)} error=$errName"
+                        )
+                    }
+                }
             }
 
             is ListenerEvent.Flush -> {

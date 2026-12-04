@@ -361,6 +361,8 @@ class WhatsAppBatch1RegressionTest {
         val app = context.applicationContext as NoticeCaptureApplication
         app.repository.clearAllCapturedData()
         app.repository.clearDiagnosticLogs()
+        app.repository.clearDiscoveredGroups()
+        app.repository.ensureGroupSelectedForMonitoring("SE-202")
 
         val controller = Robolectric.buildService(WhatsAppNotificationListenerService::class.java)
         val service = controller.create().get()
@@ -400,6 +402,8 @@ class WhatsAppBatch1RegressionTest {
         val app = context.applicationContext as NoticeCaptureApplication
         app.repository.clearAllCapturedData()
         app.repository.clearDiagnosticLogs()
+        app.repository.clearDiscoveredGroups()
+        app.repository.ensureGroupSelectedForMonitoring("AI-401")
 
         val notif = NotificationCompat.Builder(context, "wa_reconn")
             .setStyle(
@@ -446,6 +450,8 @@ class WhatsAppBatch1RegressionTest {
         val app = context.applicationContext as NoticeCaptureApplication
         app.repository.clearAllCapturedData()
         app.repository.clearDiagnosticLogs()
+        app.repository.clearDiscoveredGroups()
+        app.repository.ensureGroupSelectedForMonitoring("DB-302")
 
         val controller = Robolectric.buildService(WhatsAppNotificationListenerService::class.java)
         val service = controller.create().get()

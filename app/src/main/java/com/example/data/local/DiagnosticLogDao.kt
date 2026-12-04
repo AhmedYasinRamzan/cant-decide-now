@@ -11,6 +11,12 @@ interface DiagnosticLogDao {
     @Query("SELECT * FROM diagnostic_logs ORDER BY timestamp DESC, id DESC LIMIT 200")
     fun observeRecent(): Flow<List<DiagnosticLogEntity>>
 
+    @Query("SELECT * FROM diagnostic_logs ORDER BY timestamp DESC, id DESC LIMIT 300")
+    suspend fun getRecentSnapshot(): List<DiagnosticLogEntity>
+
+    @Query("SELECT COUNT(*) FROM diagnostic_logs")
+    suspend fun getCount(): Int
+
     @Insert
     suspend fun insert(entry: DiagnosticLogEntity)
 

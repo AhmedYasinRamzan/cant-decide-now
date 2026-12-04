@@ -5,6 +5,7 @@
     <!-- Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_messages">Messages</string>
+    <string name="nav_tasks">Tasks</string>
     <string name="nav_diagnostics">Diagnostics</string>
     <string name="nav_settings">Settings</string>
     <string name="nav_testing">Verification Checklist</string>
@@ -63,15 +64,31 @@
     <string name="detail_lifecycle_section">Lifecycle &amp; Deduplication</string>
 
     <!-- Diagnostics Screen -->
-    <string name="diagnostics_service_title">Listener Service Health</string>
+    <string name="nav_developer_diagnostics">Developer Diagnostics</string>
+    <string name="diagnostics_service_title">System Health</string>
     <string name="diagnostics_troubleshooting_access_missing">Notification Access is not granted. Use "Access Settings" to enable it. On Android 13/14 sideloaded installs, open App Info first and tap the 3-dot menu &gt; "Allow restricted settings".</string>
     <string name="diagnostics_troubleshooting_disconnected">Notification Access is granted, but Android has not bound the service yet (or OxygenOS suspended it). Tap "Request Rebind", wait a few seconds, or toggle Notification Access off and back on.</string>
     <string name="diagnostics_oxygen_title">OnePlus 9 / OxygenOS 14 Reliability Guide</string>
     <string name="diagnostics_oxygen_body">• Battery &amp; Background Activity: Open App Settings &gt; Battery usage and allow background activity / disable aggressive optimization where available.\n• Auto-launch / Startup: If your OxygenOS build exposes an Auto-launch or background startup toggle in App Info or Battery settings, enable it so Android can rebind cleanly after a reboot.\n• After Reboot: Unlock your phone, wait ~10–15 seconds, then check Notification Access and Listener Binding above (tap Request Rebind if needed).\n• Note on OS Limits: OxygenOS may still pause or kill background apps under heavy memory or power saving; no app can override OS process kills.\n• Manual Verification: Confirm Listener Binding shows "Connected" (Access Granted alone is not enough), swipe WhatsApp closed, and send a test group message.</string>
     <string name="diagnostics_battery_button">Open App Settings (Battery &amp; Info)</string>
-    <string name="diagnostics_logs_title">Diagnostic Event Log</string>
+    <string name="diagnostics_stats_title">Capture Statistics</string>
+    <string name="diagnostics_status_breakdown_title">Status Breakdown</string>
+    <string name="diagnostics_export_title">Sanitized Diagnostic Export</string>
+    <string name="diagnostics_export_button">Export Diagnostics (ZIP)</string>
+    <string name="diagnostics_exporting">Exporting Diagnostics…</string>
+    <string name="diagnostics_export_privacy_note">Exports diagnostics.json, capture_stats.json, capture_summary.json, and app_info.json via Storage Access Framework. Message text, senders, group names, phone numbers, raw keys, and notification extras are never exported.</string>
+    <string name="diagnostics_logs_title">Diagnostic Event Viewer</string>
+    <string name="diagnostics_refresh">Refresh</string>
     <string name="diagnostics_clear_logs">Clear Logs</string>
-    <string name="diagnostics_empty_logs">No diagnostic events recorded yet.</string>
+    <string name="diagnostics_clear_logs_confirm_title">Clear diagnostic logs?</string>
+    <string name="diagnostics_clear_logs_confirm_body">This deletes diagnostic log events only. Captured notifications, capture statistics, and your verification checklist will not be affected.</string>
+    <string name="diagnostics_empty_logs">No diagnostic events match the current filter.</string>
+    <string name="diagnostics_dry_run_title">Whitelist Dry-Run (Stage 2A)</string>
+    <string name="diagnostics_dry_run_badge">Observation Only · Filter Off</string>
+    <string name="diagnostics_dry_run_notice">Dry-run telemetry only. All WhatsApp notifications continue to capture normally without filtering or blocking.</string>
+    <string name="diagnostics_dry_run_reset">Reset Dry-Run</string>
+    <string name="diagnostics_dry_run_groups_title">Approved 9 Groups (Dry-Run Hits)</string>
+    <string name="diagnostics_dry_run_metadata_title">Notification Metadata &amp; Flag Inspection</string>
 
     <!-- Testing Checklist -->
     <string name="testing_header_title">Prototype Verification Checklist</string>
@@ -79,7 +96,9 @@
     <string name="testing_reset">Reset Checks</string>
 
     <!-- Home Screen -->
-    <string name="home_recent_title">Recent Messages</string>
+    <string name="home_recent_title">Recent captures</string>
+    <string name="home_academic_overview_title">Academic overview</string>
+    <string name="home_see_all">See all</string>
     <string name="home_view_all">View all</string>
     <string name="home_checklist_title">Verification Checklist</string>
     <string name="home_checklist_subtitle">Verify group capture, bundling, and reboot behavior</string>
@@ -100,9 +119,39 @@
     <!-- Settings Screen -->
     <string name="settings_permissions_title">Permissions &amp; Listener</string>
     <string name="settings_permissions_body">Manage Android Notification Access, restricted sideload settings, and listener service binding.</string>
+    <string name="settings_developer_section_title">Developer Tools</string>
+    <string name="settings_developer_diagnostics_title">Developer Diagnostics</string>
+    <string name="settings_developer_diagnostics_subtitle">System health, status counters, filtered event log, and sanitized ZIP export</string>
     <string name="settings_verification_title">Physical-Device Verification</string>
     <string name="settings_verification_subtitle">Step-by-step OnePlus 9 capture verification checklist</string>
     <string name="settings_privacy_title">Privacy &amp; Local Data</string>
     <string name="settings_privacy_body">All captured notifications and diagnostic events remain strictly on this device in local SQLite. Cloud backup and device transfer are disabled.</string>
     <string name="settings_clear_all_button">Clear All Local Data</string>
+
+    <!-- Group Management Screen -->
+    <string name="nav_groups">Monitored Groups</string>
+    <string name="groups_eyebrow">WhatsApp Group Discovery</string>
+    <string name="groups_title">Monitored Groups</string>
+    <string name="groups_stat_selected">Selected</string>
+    <string name="groups_stat_discovered">Discovered</string>
+    <string name="groups_stat_unselected">Ignored</string>
+    <string name="groups_status_active">Discovery Active</string>
+    <string name="groups_status_rebind_needed">Rebind Needed</string>
+    <string name="groups_status_permission_needed">Permission Needed</string>
+    <string name="groups_hero_title_active">Listening for WhatsApp groups</string>
+    <string name="groups_hero_title_disconnected">Listener is disconnected</string>
+    <string name="groups_hero_title_no_permission">Notification access required</string>
+    <string name="groups_hero_body_active">Incoming notifications from group conversations are discovered automatically. Toggle on only the university groups you want tracked.</string>
+    <string name="groups_hero_body_disconnected">Access is granted, but the notification listener is not currently bound. Rebind to resume discovering groups.</string>
+    <string name="groups_hero_body_no_permission">Grant Android Notification Access so My Uni Groups can discover your WhatsApp groups from incoming notifications.</string>
+    <string name="groups_discovery_note">Android cannot read WhatsApp\'s existing group list or chat history directly. Groups appear here automatically as new notifications arrive; personal chats, calls, and umbrella summaries are ignored.</string>
+    <string name="groups_empty_title">No WhatsApp groups discovered yet</string>
+    <string name="groups_empty_body">Keep Notification Access enabled. As soon as a WhatsApp group notification arrives, the group name will appear here so you can select it for monitoring.</string>
+    <string name="groups_section_selected">Monitored for Tasks (%1$d)</string>
+    <string name="groups_section_unselected">Discovered · Ignored (%1$d)</string>
+    <string name="groups_badge_monitored">Monitored</string>
+    <string name="groups_badge_ignored">Ignored</string>
+    <string name="settings_groups_title">Monitored WhatsApp Groups</string>
+    <string name="settings_groups_subtitle">Choose which discovered WhatsApp groups create academic tasks</string>
+    <string name="home_groups_title">Monitored WhatsApp groups</string>
 </resources>

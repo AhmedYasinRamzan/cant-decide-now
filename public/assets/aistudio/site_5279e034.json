@@ -1,0 +1,11 @@
+{
+  "title": "Notification App",
+  "description": "Helps university students monitor WhatsApp group announcements, organise academic tasks and deadlines, and check notification capture status in one place.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

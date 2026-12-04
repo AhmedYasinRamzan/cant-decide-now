@@ -48,7 +48,13 @@ data class ExtractedNotificationPayload(
     val primarySender: String?,
     val primaryMessageText: String,
     val rawExtrasJson: String,
-    val shouldSkipAsRedundantSummary: Boolean = false
+    val shouldSkipAsRedundantSummary: Boolean = false,
+    val extractionStrategy: String = "UNKNOWN",
+    val shortcutId: String? = null,
+    val locusId: String? = null,
+    val messagingStyleIsGroupConversation: Boolean? = null,
+    val extraIsGroupConversation: Boolean? = null,
+    val conversationTitleRaw: String? = null
 )
 
 data class ListenerStatus(

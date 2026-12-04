@@ -1,0 +1,11 @@
+{
+  "totalNotificationsCaptured": 459,
+  "duplicatesFiltered": 225,
+  "updatesProcessed": 266,
+  "removalsTracked": 248,
+  "uniqueStoredNotifications": 426,
+  "lastCapturedAt": 1796378273783,
+  "lastCapturedAtUtc": "2026-12-04T09:57:53.783Z",
+  "lastRemovedAt": 1796378291245,
+  "lastRemovedAtUtc": "2026-12-04T09:58:11.245Z"
+}

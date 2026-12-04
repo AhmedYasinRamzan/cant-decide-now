@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,13 +17,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -51,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
@@ -60,14 +60,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.model.AcademicCategory
 import com.example.ui.components.AppCard
-import com.example.ui.components.AppleInsetDivider
-import com.example.ui.components.AppleMessageRow
+import com.example.ui.components.FigmaMessageCard
+import com.example.ui.components.FigmaPageHeader
 import com.example.ui.theme.AppSpacing
-import com.example.ui.theme.BrandButtercream
-import com.example.ui.theme.BrandForest
-import com.example.ui.theme.BrandGold
-import com.example.ui.theme.BrandRose
+import com.example.ui.theme.FigmaBrown
+import com.example.ui.theme.FigmaGreen
+import com.example.ui.theme.FigmaLine
+import com.example.ui.theme.FigmaMuted
+import com.example.ui.theme.FigmaOrange
+import com.example.ui.theme.FigmaRed
+import com.example.ui.theme.FigmaSoft
+import com.example.ui.theme.FigmaSurface
+import com.example.ui.theme.RoseContainer
+import com.example.ui.theme.StatusActiveContainer
+import com.example.ui.theme.FigmaGreenText
 import com.example.ui.viewmodel.DashboardUiState
 import com.example.ui.viewmodel.NotificationFilter
 
@@ -77,6 +85,7 @@ fun MessagesScreen(
     uiState: DashboardUiState,
     onSearchQueryChange: (String) -> Unit,
     onFilterSelected: (NotificationFilter) -> Unit,
+    onAcademicCategorySelected: (AcademicCategory?) -> Unit,
     onSubjectSelected: (String?) -> Unit,
     onAddSubject: (String) -> Unit,
     onRemoveSubject: (String) -> Unit,
@@ -104,8 +113,8 @@ fun MessagesScreen(
                 draftSubjectName = ""
             },
             shape = MaterialTheme.shapes.large,
-            containerColor = MaterialTheme.colorScheme.surface,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            containerColor = FigmaSurface,
+            titleContentColor = FigmaBrown,
             title = { Text(text = stringResource(R.string.subjects_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
@@ -113,14 +122,12 @@ fun MessagesScreen(
                         value = draftSubjectName,
                         onValueChange = { draftSubjectName = it },
                         singleLine = true,
-                        placeholder = {
-                            Text(text = stringResource(R.string.subjects_dialog_hint))
-                        },
+                        placeholder = { Text(text = stringResource(R.string.subjects_dialog_hint)) },
                         shape = MaterialTheme.shapes.small,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = BrandRose,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                            cursorColor = BrandRose
+                            focusedBorderColor = FigmaRed,
+                            unfocusedBorderColor = FigmaLine,
+                            cursorColor = FigmaRed
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -132,7 +139,7 @@ fun MessagesScreen(
                             Text(
                                 text = stringResource(R.string.subjects_suggested_label).uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = FigmaMuted
                             )
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -146,7 +153,7 @@ fun MessagesScreen(
                                             draftSubjectName = ""
                                         },
                                         shape = RoundedCornerShape(50),
-                                        color = BrandButtercream
+                                        color = StatusActiveContainer
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -156,13 +163,13 @@ fun MessagesScreen(
                                             Icon(
                                                 imageVector = Icons.Filled.Add,
                                                 contentDescription = null,
-                                                tint = BrandForest,
+                                                tint = FigmaGreenText,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                             Text(
                                                 text = suggestion,
                                                 style = MaterialTheme.typography.labelMedium,
-                                                color = BrandForest,
+                                                color = FigmaGreenText,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -189,8 +196,7 @@ fun MessagesScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.action_add),
-                        color = if (draftSubjectName.trim().isNotEmpty()) BrandRose
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (draftSubjectName.trim().isNotEmpty()) FigmaRed else FigmaMuted
                     )
                 }
             },
@@ -203,17 +209,11 @@ fun MessagesScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.action_cancel),
-                        color = BrandForest
+                        color = FigmaBrown
                     )
                 }
             }
         )
-    }
-
-    val headerLabel = if (uiState.filteredNotifications.isNotEmpty()) {
-        stringResource(R.string.messages_recent_count_plus, uiState.filteredNotifications.size)
-    } else {
-        stringResource(R.string.messages_recent_zero)
     }
 
     Box(
@@ -226,197 +226,179 @@ fun MessagesScreen(
                 .widthIn(max = 840.dp)
                 .testTag("messages_list"),
             contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item(key = "header_and_search_row") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = AppSpacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-                ) {
-                    Text(
-                        text = headerLabel,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            lineHeight = 22.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(0.52f)
-                    )
-
-                    CompactSearchPill(
-                        query = uiState.searchQuery,
-                        onQueryChange = onSearchQueryChange,
-                        modifier = Modifier.weight(0.48f)
-                    )
-                }
-            }
-
-            item(key = "subjects_section") {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = stringResource(R.string.subjects_section_title).uppercase(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
+            item(key = "messages_header") {
+                FigmaPageHeader(
+                    eyebrow = "${uiState.stats.totalNotificationsCaptured} notifications captured",
+                    title = stringResource(R.string.nav_messages),
+                    trailingContent = {
                         Surface(
                             onClick = { showAddSubjectDialog = true },
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(13.dp),
+                            color = FigmaSurface,
+                            border = BorderStroke(1.dp, FigmaLine),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("add_subject_button")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Add,
-                                    contentDescription = null,
-                                    tint = BrandRose,
-                                    modifier = Modifier.size(14.dp)
+                                    contentDescription = stringResource(R.string.subjects_add_button),
+                                    tint = FigmaRed,
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = stringResource(R.string.subjects_add_button),
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = BrandRose,
-                                    maxLines = 1
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = FigmaBrown
                                 )
                             }
                         }
                     }
+                )
+            }
 
-                    if (uiState.subjects.isEmpty()) {
+            item(key = "search_bar") {
+                FigmaSearchField(
+                    query = uiState.searchQuery,
+                    onQueryChange = onSearchQueryChange
+                )
+            }
+
+            item(key = "filter_chips") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    val isPureAll = uiState.selectedFilter == NotificationFilter.ALL &&
+                        uiState.selectedAcademicCategory == null
+                    FigmaFilterChip(
+                        label = stringResource(R.string.filter_all),
+                        selected = isPureAll,
+                        onClick = {
+                            onFilterSelected(NotificationFilter.ALL)
+                            onAcademicCategorySelected(null)
+                        },
+                        testTag = "filter_all_chip"
+                    )
+                    FigmaFilterChip(
+                        label = stringResource(R.string.filter_groups_only),
+                        selected = uiState.selectedFilter == NotificationFilter.GROUPS_ONLY,
+                        onClick = { onFilterSelected(NotificationFilter.GROUPS_ONLY) },
+                        testTag = "filter_groups_chip"
+                    )
+                    FigmaFilterChip(
+                        label = stringResource(R.string.filter_multi_only),
+                        selected = uiState.selectedFilter == NotificationFilter.BUNDLED_ONLY,
+                        onClick = { onFilterSelected(NotificationFilter.BUNDLED_ONLY) },
+                        testTag = "filter_bundled_chip"
+                    )
+                    FigmaFilterChip(
+                        label = stringResource(R.string.filter_hidden_only),
+                        selected = uiState.selectedFilter == NotificationFilter.HIDDEN_PREVIEW,
+                        onClick = { onFilterSelected(NotificationFilter.HIDDEN_PREVIEW) },
+                        testTag = "filter_hidden_chip"
+                    )
+                    FigmaFilterChip(
+                        label = "Assignments",
+                        selected = uiState.selectedAcademicCategory == AcademicCategory.ASSIGNMENT,
+                        onClick = { onAcademicCategorySelected(AcademicCategory.ASSIGNMENT) },
+                        testTag = "filter_assignments_chip"
+                    )
+                    FigmaFilterChip(
+                        label = "Quizzes",
+                        selected = uiState.selectedAcademicCategory == AcademicCategory.QUIZ,
+                        onClick = { onAcademicCategorySelected(AcademicCategory.QUIZ) },
+                        testTag = "filter_quizzes_chip"
+                    )
+                    FigmaFilterChip(
+                        label = "Exams",
+                        selected = uiState.selectedAcademicCategory == AcademicCategory.EXAM,
+                        onClick = { onAcademicCategorySelected(AcademicCategory.EXAM) },
+                        testTag = "filter_exams_chip"
+                    )
+                    FigmaFilterChip(
+                        label = "Presentations",
+                        selected = uiState.selectedAcademicCategory == AcademicCategory.PRESENTATION,
+                        onClick = { onAcademicCategorySelected(AcademicCategory.PRESENTATION) },
+                        testTag = "filter_presentations_chip"
+                    )
+                }
+            }
+
+            if (uiState.subjects.isNotEmpty()) {
+                item(key = "subjects_bar") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val allSubSelected = uiState.selectedSubject == null
                         Surface(
-                            onClick = { showAddSubjectDialog = true },
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = AppSpacing.md, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = BrandButtercream,
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Book,
-                                            contentDescription = null,
-                                            tint = BrandForest,
-                                            modifier = Modifier.size(15.dp)
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = stringResource(R.string.subjects_empty_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    } else {
-                        Row(
+                            onClick = { onSubjectSelected(null) },
+                            shape = RoundedCornerShape(30.dp),
+                            color = if (allSubSelected) FigmaBrown else FigmaSurface,
+                            border = if (allSubSelected) null else BorderStroke(1.dp, FigmaLine),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically
+                                .minimumInteractiveComponentSize()
+                                .testTag("subject_all_chip")
                         ) {
-                            val allSelected = uiState.selectedSubject == null
+                            Text(
+                                text = "All subjects (${uiState.allNotifications.size})",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (allSubSelected) Color.White else FigmaBrown,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            )
+                        }
+
+                        uiState.subjects.forEach { subject ->
+                            val isSelected = uiState.selectedSubject.equals(subject, ignoreCase = true)
+                            val term = subject.trim().lowercase()
+                            val matchCount = uiState.allNotifications.count { msg ->
+                                msg.groupOrConversationName.lowercase().contains(term) ||
+                                    msg.senderName.lowercase().contains(term) ||
+                                    msg.messageText.lowercase().contains(term)
+                            }
                             Surface(
-                                onClick = { onSubjectSelected(null) },
-                                shape = RoundedCornerShape(50),
-                                color = if (allSelected) BrandForest else MaterialTheme.colorScheme.surface,
-                                border = if (allSelected) null else BorderStroke(
-                                    0.75.dp,
-                                    MaterialTheme.colorScheme.outline
-                                ),
+                                onClick = { onSubjectSelected(subject) },
+                                shape = RoundedCornerShape(30.dp),
+                                color = if (isSelected) RoseContainer else FigmaSurface,
+                                border = BorderStroke(1.dp, if (isSelected) FigmaRed else FigmaLine),
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .testTag("subject_all_chip")
+                                    .testTag("subject_chip_$subject")
                             ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                Row(
+                                    modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = "${stringResource(R.string.subjects_all)} (${uiState.allNotifications.size})",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = if (allSelected) BrandButtercream
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
+                                        text = "$subject · $matchCount",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
+                                        ),
+                                        color = if (isSelected) FigmaRed else FigmaBrown
                                     )
-                                }
-                            }
-
-                            uiState.subjects.forEach { subject ->
-                                val isSelected = uiState.selectedSubject.equals(subject, ignoreCase = true)
-                                val term = subject.trim().lowercase()
-                                val matchCount = uiState.allNotifications.count { msg ->
-                                    msg.groupOrConversationName.lowercase().contains(term) ||
-                                        msg.senderName.lowercase().contains(term) ||
-                                        msg.messageText.lowercase().contains(term)
-                                }
-
-                                Surface(
-                                    onClick = { onSubjectSelected(subject) },
-                                    shape = RoundedCornerShape(50),
-                                    color = if (isSelected) BrandButtercream else MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(
-                                        width = if (isSelected) 1.dp else 0.75.dp,
-                                        color = if (isSelected) BrandGold else MaterialTheme.colorScheme.outline
-                                    ),
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("subject_chip_$subject")
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Text(
-                                            text = "$subject · $matchCount",
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                            ),
-                                            color = BrandForest,
-                                            maxLines = 1
-                                        )
-                                        Icon(
-                                            imageVector = Icons.Filled.Close,
-                                            contentDescription = "Remove $subject",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier
-                                                .size(16.dp)
-                                                .clickable { onRemoveSubject(subject) }
-                                                .testTag("remove_subject_$subject")
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Remove $subject",
+                                        tint = FigmaMuted,
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .clickable { onRemoveSubject(subject) }
+                                            .testTag("remove_subject_$subject")
+                                    )
                                 }
                             }
                         }
@@ -424,45 +406,42 @@ fun MessagesScreen(
                 }
             }
 
-            item(key = "segmented_filters") {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+            item(key = "results_label") {
+                val count = uiState.filteredNotifications.size
+                val isLive = uiState.listenerStatus.isPermissionGranted &&
+                    uiState.listenerStatus.isServiceConnected
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Text(
+                        text = if (count == 1) "1 message" else "$count messages",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = FigmaMuted
+                    )
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        SegmentedFilterPill(
-                            label = stringResource(R.string.filter_all),
-                            selected = uiState.selectedFilter == NotificationFilter.ALL,
-                            onClick = { onFilterSelected(NotificationFilter.ALL) },
-                            tag = "filter_all_chip",
-                            modifier = Modifier.weight(1f)
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (isLive) FigmaGreen else FigmaOrange)
                         )
-                        SegmentedFilterPill(
-                            label = stringResource(R.string.filter_groups_only),
-                            selected = uiState.selectedFilter == NotificationFilter.GROUPS_ONLY,
-                            onClick = { onFilterSelected(NotificationFilter.GROUPS_ONLY) },
-                            tag = "filter_groups_chip",
-                            modifier = Modifier.weight(1f)
-                        )
-                        SegmentedFilterPill(
-                            label = stringResource(R.string.filter_multi_only),
-                            selected = uiState.selectedFilter == NotificationFilter.BUNDLED_ONLY,
-                            onClick = { onFilterSelected(NotificationFilter.BUNDLED_ONLY) },
-                            tag = "filter_bundled_chip",
-                            modifier = Modifier.weight(1f)
-                        )
-                        SegmentedFilterPill(
-                            label = stringResource(R.string.filter_hidden_only),
-                            selected = uiState.selectedFilter == NotificationFilter.HIDDEN_PREVIEW,
-                            onClick = { onFilterSelected(NotificationFilter.HIDDEN_PREVIEW) },
-                            tag = "filter_hidden_chip",
-                            modifier = Modifier.weight(1f)
+                        Text(
+                            text = if (isLive) "Capture live" else "Listener offline",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = FigmaMuted
                         )
                     }
                 }
@@ -473,34 +452,14 @@ fun MessagesScreen(
                     EmptyMessagesState(isFiltered = uiState.allNotifications.isNotEmpty())
                 }
             } else {
-                val itemsList = uiState.filteredNotifications
-                itemsIndexed(
-                    items = itemsList,
-                    key = { _, item -> item.id }
-                ) { index, item ->
-                    val shape = when {
-                        itemsList.size == 1 -> MaterialTheme.shapes.large
-                        index == 0 -> RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
-                        index == itemsList.lastIndex -> RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
-                        else -> RoundedCornerShape(0.dp)
-                    }
-                    Column {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = shape,
-                            color = MaterialTheme.colorScheme.surface
-                        ) {
-                            AppleMessageRow(
-                                entity = item,
-                                onClick = { onNotificationClick(item.id) }
-                            )
-                        }
-                        if (index < itemsList.lastIndex) {
-                            Surface(color = MaterialTheme.colorScheme.surface) {
-                                AppleInsetDivider(startIndent = true)
-                            }
-                        }
-                    }
+                items(
+                    items = uiState.filteredNotifications,
+                    key = { it.id }
+                ) { item ->
+                    FigmaMessageCard(
+                        entity = item,
+                        onClick = { onNotificationClick(item.id) }
+                    )
                 }
             }
 
@@ -512,35 +471,38 @@ fun MessagesScreen(
 }
 
 @Composable
-private fun CompactSearchPill(
+private fun FigmaSearchField(
     query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onQueryChange: (String) -> Unit
 ) {
     Surface(
-        modifier = modifier.heightIn(min = 40.dp),
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surfaceVariant
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        shape = RoundedCornerShape(15.dp),
+        color = FigmaSurface,
+        border = BorderStroke(1.dp, FigmaLine),
+        shadowElevation = 1.dp
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .fillMaxSize()
+                .padding(horizontal = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.Search,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
+                tint = FigmaMuted,
+                modifier = Modifier.size(19.dp)
             )
             Box(modifier = Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.search_placeholder_compact),
+                        text = stringResource(R.string.search_placeholder),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color(0xFF9F978E),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -549,10 +511,8 @@ private fun CompactSearchPill(
                     value = query,
                     onValueChange = onQueryChange,
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    cursorBrush = SolidColor(BrandRose),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = FigmaBrown),
+                    cursorBrush = SolidColor(FigmaRed),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("search_notifications_input")
@@ -562,13 +522,13 @@ private fun CompactSearchPill(
                 IconButton(
                     onClick = { onQueryChange("") },
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(24.dp)
                         .testTag("clear_search_button")
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Cancel,
                         contentDescription = "Clear search",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = FigmaMuted,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -578,48 +538,43 @@ private fun CompactSearchPill(
 }
 
 @Composable
-private fun SegmentedFilterPill(
+private fun FigmaFilterChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    tag: String,
-    modifier: Modifier = Modifier
+    testTag: String
 ) {
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+    val bg by animateColorAsState(
+        targetValue = if (selected) FigmaRed else FigmaSurface,
         animationSpec = tween(180),
-        label = "segment_bg"
+        label = "chip_bg"
     )
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) BrandForest else MaterialTheme.colorScheme.onSurfaceVariant,
+    val fg by animateColorAsState(
+        targetValue = if (selected) Color.White else FigmaBrown,
         animationSpec = tween(180),
-        label = "segment_fg"
+        label = "chip_fg"
     )
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = containerColor,
-        shadowElevation = if (selected) 1.dp else 0.dp,
-        modifier = modifier
+        shape = RoundedCornerShape(30.dp),
+        color = bg,
+        border = if (selected) null else BorderStroke(1.dp, FigmaLine),
+        shadowElevation = if (selected) 2.dp else 0.dp,
+        modifier = Modifier
             .minimumInteractiveComponentSize()
-            .testTag(tag)
+            .testTag(testTag)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                ),
-                color = contentColor,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold
+            ),
+            color = fg,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
+        )
     }
 }
 
@@ -635,15 +590,15 @@ private fun EmptyMessagesState(isFiltered: Boolean) {
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(48.dp)
+                color = FigmaSoft,
+                modifier = Modifier.size(52.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Outlined.Inbox,
+                        imageVector = if (isFiltered) Icons.Filled.Search else Icons.Outlined.Inbox,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = FigmaMuted,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
             }
@@ -652,14 +607,14 @@ private fun EmptyMessagesState(isFiltered: Boolean) {
                     if (isFiltered) R.string.empty_filtered_title else R.string.empty_captures_title
                 ),
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = FigmaBrown
             )
             Text(
                 text = stringResource(
                     if (isFiltered) R.string.empty_filtered_body else R.string.empty_captures_body
                 ),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = FigmaMuted
             )
         }
     }

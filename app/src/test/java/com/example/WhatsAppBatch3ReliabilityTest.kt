@@ -63,6 +63,8 @@ class WhatsAppBatch3ReliabilityTest {
     fun `fix1 - listener consumer keeps running after transient database failure`(): Unit = runBlocking {
         val app = context.applicationContext as NoticeCaptureApplication
         app.repository.clearAllCapturedData()
+        app.repository.clearDiscoveredGroups()
+        app.repository.ensureGroupSelectedForMonitoring("CS-401")
 
         val controller = Robolectric.buildService(WhatsAppNotificationListenerService::class.java)
         val service = controller.create().get()
