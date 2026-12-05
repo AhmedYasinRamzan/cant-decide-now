@@ -1,20 +1,37 @@
 package com.example
 
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.local.AcademicItemEntity
+import com.example.data.local.AcademicLinkedSourceRow
+import com.example.data.model.AcademicItemOrigin
+import com.example.data.model.AcademicItemStatus
 import com.example.data.model.AcademicItemType
 import com.example.data.model.DueDateKind
+import com.example.service.ListenerStateTracker
+import com.example.simulation.ActualExtractedItemSnapshot
 import com.example.simulation.ExpectedAcademicItemAssertion
+import com.example.simulation.ExportDateExpectation
+import com.example.simulation.ExportLabelState
+import com.example.simulation.ExportPeriodClassification
 import com.example.simulation.LabeledExportMessage
+import com.example.simulation.MismatchKind
 import com.example.simulation.SimulationDatasets
 import com.example.simulation.SimulationRunner
 import com.example.simulation.SimulationSandboxFactory
 import com.example.simulation.SimulationScenario
 import com.example.simulation.SimulationStep
+import com.example.simulation.SimulationValidationEvaluator
+import com.example.simulation.TimestampParseStatus
 import com.example.simulation.WhatsAppExportParser
 import com.example.simulation.WhatsAppTranscriptAnonymizer
+import com.example.ui.viewmodel.MainViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,10 +127,16 @@ class WhatsAppRealWorldBenchmarkTest {
 
         val anonymized = WhatsAppTranscriptAnonymizer.anonymize(parsed)
         val labeled = listOf(
-            LabeledExportMessage(message = anonymized[0], expectedType = AcademicItemType.ASSIGNMENT),
+            LabeledExportMessage(
+                message = anonymized[0],
+                labelState = ExportLabelState.ACADEMIC,
+                expectedType = AcademicItemType.ASSIGNMENT
+            ),
             LabeledExportMessage(
                 message = anonymized[1],
+                labelState = ExportLabelState.ACADEMIC,
                 expectedType = AcademicItemType.ASSIGNMENT,
+                dueDateExpectation = ExportDateExpectation.EXPECT_VALUE,
                 expectedDueDateLocal = "2026-10-27"
             )
         )
@@ -134,6 +157,292 @@ class WhatsAppRealWorldBenchmarkTest {
             assertEquals(1, report.actualItems.size)
             assertEquals("2026-10-27", report.actualItems.first().item.dueDateLocal)
             assertTrue("Current-period replay excluding historical semester should pass", report.passed)
+        } finally {
+            sandbox.close()
+        }
+    }
+
+    @Test
+    fun multiRenamePeriodsIsolateFollowUpsAndUncertainExports() = runBlocking {
+        // 1. Multiple renames: old Assignment 1 must NEVER be modified by a later semester's extension
+        val multiRenameExport = """
+            03/02/2025, 8:47 am - CR_01 created group "DSA (CS-3rd)".
+            10/03/2025, 10:00 am - Prof_Old: Assignment 1 due 15/03/2025.
+            17/02/2026, 11:31 am - CR_01 changed the group name from "DSA (CS-3rd)" to "Web Engineering (CS-5)".
+            18/03/2026, 11:00 am - Prof_Mid: Assignment 1 deadline extended to 22/03/2026.
+            08/09/2026, 10:49 am - CR_01 changed the group name from "Web Engineering (CS-5)" to "Computer Networks (CS-6)".
+            20/10/2026, 12:00 pm - Prof_New: Assignment 1 due 25/10/2026.
+        """.trimIndent()
+
+        val parsed = WhatsAppExportParser.parse(multiRenameExport)
+        assertEquals(3, parsed.size)
+        assertEquals(ExportPeriodClassification.HISTORICAL, parsed[0].periodClassification)
+        assertEquals(ExportPeriodClassification.HISTORICAL, parsed[1].periodClassification)
+        assertEquals(ExportPeriodClassification.CURRENT, parsed[2].periodClassification)
+
+        val anonymized = WhatsAppTranscriptAnonymizer.anonymize(parsed)
+        val scenario = WhatsAppTranscriptAnonymizer.buildScenarioFromLabeledTranscript(
+            datasetName = "Computer Networks (CS-6)",
+            labeledMessages = anonymized.map { LabeledExportMessage(message = it, labelState = ExportLabelState.UNREVIEWED) },
+            excludeHistoricalPeriods = false
+        )
+        assertEquals("Each renamed period must have its own isolated group identity", 3, scenario.selectedGroups.size)
+
+        val sandbox = SimulationSandboxFactory.create(
+            context = ApplicationProvider.getApplicationContext(),
+            defaultTimezoneId = "Asia/Karachi",
+            allowMainThreadQueries = true
+        )
+        try {
+            val report = SimulationRunner(sandbox).runScenario(scenario)
+            val dsaAssign = report.actualItems.firstOrNull { it.item.courseOrGroupName.contains("DSA") }
+            val cnAssign = report.actualItems.firstOrNull { it.item.courseOrGroupName.contains("Computer Networks") }
+            assertNotNull("DSA Assignment 1 should exist in Period 1", dsaAssign)
+            assertNotNull("CN Assignment 1 should exist in Period 3", cnAssign)
+            assertEquals("Period 1 Assignment 1 due date must NOT be overwritten by Period 2 extension", "2025-03-15", dsaAssign!!.item.dueDateLocal)
+            assertEquals("Period 3 Assignment 1 due date should be 2026-10-25", "2026-10-25", cnAssign!!.item.dueDateLocal)
+            // All messages were UNREVIEWED context -> 0 false positives
+            assertEquals(0, report.metrics.falsePositives)
+        } finally {
+            sandbox.close()
+        }
+
+        // 2. Export with NO rename events -> must be UNCERTAIN, never automatically CURRENT
+        val noRenameExport = """
+            08/09/2026, 4:22 pm - Lecturer: Assignment 1 due 15/09/2026.
+        """.trimIndent()
+        val uncertainParsed = WhatsAppExportParser.parse(noRenameExport)
+        assertEquals(1, uncertainParsed.size)
+        assertEquals(ExportPeriodClassification.UNCERTAIN, uncertainParsed[0].periodClassification)
+    }
+
+    @Test
+    fun threeGroundTruthStatesAndDueExpectationsWorkProperly() = runBlocking {
+        val raw = """
+            20/10/2026, 10:00 am - Prof: Assignment 1 due 25/10/2026.
+            20/10/2026, 10:05 am - Prof: Quiz 1 tomorrow at 10:00 AM.
+            20/10/2026, 10:10 am - Prof: Project presentation on 28/10/2026.
+        """.trimIndent()
+        val anon = WhatsAppTranscriptAnonymizer.anonymize(WhatsAppExportParser.parse(raw))
+
+        // Msg 0 = ACADEMIC (expect NO due date -> should catch the extracted 2026-10-25 as DUE_DATE_MISMATCH)
+        // Msg 1 = UNREVIEWED (context-only -> extracted Quiz 1 must NOT become an UNEXPECTED_ITEM FP!)
+        // Msg 2 = NOISE (confirmed non-academic -> extracted Presentation MUST become an UNEXPECTED_ITEM FP!)
+        val labeled = listOf(
+            LabeledExportMessage(
+                message = anon[0],
+                labelState = ExportLabelState.ACADEMIC,
+                expectedType = AcademicItemType.ASSIGNMENT,
+                dueDateExpectation = ExportDateExpectation.EXPECT_NONE,
+                dueTimeExpectation = ExportDateExpectation.UNREVIEWED
+            ),
+            LabeledExportMessage(
+                message = anon[1],
+                labelState = ExportLabelState.UNREVIEWED
+            ),
+            LabeledExportMessage(
+                message = anon[2],
+                labelState = ExportLabelState.NOISE
+            )
+        )
+        val scenario = WhatsAppTranscriptAnonymizer.buildScenarioFromLabeledTranscript("CS-6 Test", labeled)
+
+        val sandbox = SimulationSandboxFactory.create(
+            context = ApplicationProvider.getApplicationContext(),
+            defaultTimezoneId = "Asia/Karachi",
+            allowMainThreadQueries = true
+        )
+        try {
+            val report = SimulationRunner(sandbox).runScenario(scenario)
+            assertEquals("Only the confirmed NOISE message should produce an UNEXPECTED_ITEM FP, not UNREVIEWED", 1, report.metrics.falsePositives)
+            assertTrue(
+                "EXPECT_NONE due date must detect unexpected extracted date",
+                report.mismatches.any { it.kind == MismatchKind.DUE_DATE_MISMATCH }
+            )
+            assertFalse(
+                "UNREVIEWED due time should not produce DUE_TIME_MISMATCH",
+                report.mismatches.any { it.kind == MismatchKind.DUE_TIME_MISMATCH }
+            )
+        } finally {
+            sandbox.close()
+        }
+    }
+
+    @Test
+    fun invalidTimestampsNeverFabricatedAndOrderPreserved() {
+        val raw = """
+            04/12/2026, 09:00 am - Alice: Valid Android message.
+            32/13/2026, 10:00 am - Bob: Invalid date message.
+            04/12/2026, 25:99 - Carol: Invalid time message.
+            [04/12/2026, 2:30:10 PM] Dave: Valid iOS message.
+        """.trimIndent()
+
+        val parsed = WhatsAppExportParser.parse(raw)
+        assertEquals(4, parsed.size)
+
+        assertEquals(TimestampParseStatus.VALID, parsed[0].timestampStatus)
+        assertNotNull(parsed[0].timestampMs)
+        assertFalse(parsed[0].requiresReview)
+
+        assertEquals(TimestampParseStatus.INVALID_DATE, parsed[1].timestampStatus)
+        assertNull("Invalid date must NOT fabricate a timestamp", parsed[1].timestampMs)
+        assertTrue(parsed[1].requiresReview)
+        assertEquals("32/13/2026, 10:00 am", parsed[1].rawDateTimeText)
+
+        assertEquals(TimestampParseStatus.INVALID_TIME, parsed[2].timestampStatus)
+        assertNull("Invalid time must NOT fabricate noon", parsed[2].timestampMs)
+        assertTrue(parsed[2].requiresReview)
+        assertEquals("04/12/2026, 25:99", parsed[2].rawDateTimeText)
+
+        assertEquals(TimestampParseStatus.VALID, parsed[3].timestampStatus)
+        assertNotNull(parsed[3].timestampMs)
+        assertFalse(parsed[3].requiresReview)
+    }
+
+    @Test
+    fun pakistaniPhoneFormatsRedactedWhileAcademicNumbersPreserved() {
+        val raw = """
+            04/12/2026, 10:00 am - Ali Khan: Call 0300-1234567 or 0300 1234567 or 03001234567 or +92 300 1234567 or 923001234567 for CS-301 Assignment 2 due 20/10/2026 (roll 343, 393).
+            04/12/2026, 10:05 am - Ali Khan: Follow up from same sender.
+            04/12/2026, 10:06 am - Sara Ahmed: Second sender reply.
+        """.trimIndent()
+
+        val anonymized = WhatsAppTranscriptAnonymizer.anonymize(WhatsAppExportParser.parse(raw))
+        assertEquals(3, anonymized.size)
+        assertEquals("Sender_01", anonymized[0].anonymizedSender)
+        assertEquals("Sender_01", anonymized[1].anonymizedSender)
+        assertEquals("Sender_02", anonymized[2].anonymizedSender)
+
+        val text = anonymized[0].anonymizedText
+        assertFalse("Local dashed Pakistani mobile must be redacted: $text", text.contains("0300-1234567"))
+        assertFalse("Local spaced Pakistani mobile must be redacted: $text", text.contains("0300 1234567"))
+        assertFalse("Local continuous Pakistani mobile must be redacted: $text", text.contains("03001234567"))
+        assertFalse("Intl +92 mobile must be redacted: $text", text.contains("+92 300 1234567"))
+        assertFalse("Continuous 92 mobile must be redacted: $text", text.contains("923001234567"))
+        assertTrue("Academic date must be preserved: $text", text.contains("20/10/2026"))
+        assertTrue("Course code must be preserved: $text", text.contains("CS-301"))
+        assertTrue("Roll numbers must be preserved: $text", text.contains("343") && text.contains("393"))
+    }
+
+    @Test
+    fun optimalBipartiteMatchingResolvesOverlappingCandidates() {
+        // Expected 1 matches BOTH actualA (title "Assignment", score 10) and actualB (title "Assignment Report", score 10).
+        // Expected 2 ONLY matches actualA (title "Assignment Alpha", score 9).
+        // Greedy would match (Expected 1 -> actualA) and leave Expected 2 unmatched (FN + FP).
+        // Optimal matching must assign (Expected 1 -> actualB) and (Expected 2 -> actualA) => 2 TP, 0 FP, 0 FN.
+        val actualA = ActualExtractedItemSnapshot(
+            item = AcademicItemEntity(
+                id = 1L,
+                dedupKey = "a",
+                originType = AcademicItemOrigin.USER_MANUAL.name,
+                itemType = AcademicItemType.ASSIGNMENT.name,
+                isActionableTask = true,
+                title = "Assignment Alpha",
+                courseOrGroupName = "CS-301",
+                groupNormalizedName = "cs-301",
+                createdAt = 1_000L,
+                updatedAt = 1_000L
+            ),
+            linkedSources = emptyList()
+        )
+        val actualB = ActualExtractedItemSnapshot(
+            item = AcademicItemEntity(
+                id = 2L,
+                dedupKey = "b",
+                originType = AcademicItemOrigin.USER_MANUAL.name,
+                itemType = AcademicItemType.ASSIGNMENT.name,
+                isActionableTask = true,
+                title = "Assignment Beta",
+                courseOrGroupName = "CS-301",
+                groupNormalizedName = "cs-301",
+                createdAt = 2_000L,
+                updatedAt = 2_000L
+            ),
+            linkedSources = emptyList()
+        )
+        val scenario = SimulationScenario(
+            id = "overlap_match_test",
+            title = "Overlapping Bipartite Matching",
+            description = "Ensures optimal 1-to-1 assignment instead of greedy dead-end.",
+            anchorTimestampMs = 1_000L,
+            selectedGroups = listOf("CS-301"),
+            steps = emptyList(),
+            expectedItems = listOf(
+                ExpectedAcademicItemAssertion(
+                    id = "exp_broad",
+                    titleContains = "Assignment",
+                    expectedType = AcademicItemType.ASSIGNMENT,
+                    expectedActionable = true
+                ),
+                ExpectedAcademicItemAssertion(
+                    id = "exp_specific",
+                    titleContains = "Alpha",
+                    expectedType = AcademicItemType.ASSIGNMENT,
+                    expectedActionable = true
+                )
+            )
+        )
+
+        val eval = SimulationValidationEvaluator.evaluate(
+            scenario = scenario,
+            actualItems = listOf(actualA, actualB),
+            actualCapturedNotificationCount = 0,
+            actualSourceRecordCount = 0
+        )
+        assertEquals("Both expected items must be matched (TP=2)", 2, eval.metrics.truePositives)
+        assertEquals(0, eval.metrics.falsePositives)
+        assertEquals(0, eval.metrics.falseNegatives)
+        assertTrue(eval.mismatches.isEmpty())
+    }
+
+    @Test
+    fun mainViewModelDoesNotAutoRunBackfillOnInit() = runBlocking {
+        val sandbox = SimulationSandboxFactory.create(
+            context = ApplicationProvider.getApplicationContext(),
+            defaultTimezoneId = "Asia/Karachi",
+            allowMainThreadQueries = true
+        )
+        try {
+            sandbox.resetSandbox()
+            // Pre-populate a captured notification directly in the DB (simulating historical data)
+            sandbox.repository.ensureGroupSelectedForMonitoring("CS-301")
+            sandbox.database.capturedNotificationDao().insertIgnore(
+                com.example.data.local.CapturedNotificationEntity(
+                    fingerprint = "hist_fp_1",
+                    packageName = "com.whatsapp",
+                    notificationKey = "0|com.whatsapp|1|null|100",
+                    notificationId = 1,
+                    groupKey = "g_cs301",
+                    groupOrConversationName = "CS-301",
+                    isGroupConversation = true,
+                    isGroupSummary = false,
+                    senderName = "Prof",
+                    messageText = "Assignment 1 due 20 Dec",
+                    notificationTimestamp = 1_700_000_000_000L,
+                    capturedAt = 1_700_000_000_000L,
+                    category = "msg",
+                    isMultipleMessages = false,
+                    bundleMessageCount = 1,
+                    isHiddenPreview = false,
+                    isTruncated = false,
+                    rawExtrasJson = "{}"
+                )
+            )
+            assertEquals(0, sandbox.database.academicItemDao().observeAll().first().size)
+
+            // Instantiating MainViewModel must NOT auto-run historical backfill
+            val vm = MainViewModel(
+                repository = sandbox.repository,
+                listenerStateTracker = ListenerStateTracker()
+            )
+            delay(200L)
+            assertEquals(
+                "MainViewModel.init must NOT automatically run historical backfill",
+                0,
+                sandbox.database.academicItemDao().observeAll().first().size
+            )
+            // Keep reference used
+            assertNotNull(vm)
         } finally {
             sandbox.close()
         }

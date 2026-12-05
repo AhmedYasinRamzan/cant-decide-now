@@ -318,7 +318,6 @@ class MainViewModel(
 
     init {
         refreshDatabaseHealth()
-        runHistoricalAcademicBackfill()
     }
 
     fun observeNotificationDetail(id: Long): Flow<CapturedNotificationEntity?> =

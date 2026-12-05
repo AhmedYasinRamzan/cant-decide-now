@@ -50,6 +50,7 @@ data class ExpectedAcademicItemAssertion(
     val expectedDueTimeLocal: String? = null,
     val expectedDueDateKind: DueDateKind? = null,
     val checkDueDate: Boolean = false,
+    val checkDueTime: Boolean = checkDueDate,
     val expectedNeedsReview: Boolean? = null,
     val expectedReviewReason: AcademicReviewReason? = null,
     val expectedSourceRelations: Set<SourceRelationType> = emptySet(),
@@ -69,5 +70,6 @@ data class SimulationScenario(
     val expectedTotalAcademicItems: Int? = null,
     val expectedMaxAcademicSourceRecords: Int? = null,
     val expectedCapturedNotificationsAfterRun: Int? = null,
-    val forbiddenTitleSubstrings: List<String> = emptyList()
+    val forbiddenTitleSubstrings: List<String> = emptyList(),
+    val unreviewedSourceKeys: Set<String> = emptySet()
 )

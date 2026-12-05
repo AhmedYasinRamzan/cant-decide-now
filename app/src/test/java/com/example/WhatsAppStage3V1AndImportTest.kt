@@ -16,6 +16,8 @@ import com.example.data.model.AcademicItemStatus
 import com.example.data.model.AcademicItemType
 import com.example.data.model.AcademicPriority
 import com.example.data.model.DueDateKind
+import com.example.simulation.ExportDateExpectation
+import com.example.simulation.ExportLabelState
 import com.example.simulation.LabeledExportMessage
 import com.example.simulation.SimulationRunner
 import com.example.simulation.SimulationSandboxFactory
@@ -58,7 +60,7 @@ class WhatsAppStage3V1AndImportTest {
         assertEquals("Dr. Sara Khan", parsed[0].rawSender)
         assertTrue(parsed[0].messageText.contains("Submit PDF on LMS."))
         assertEquals("Ali Raza", parsed[1].rawSender)
-        assertTrue(parsed[1].timestampMs > parsed[0].timestampMs)
+        assertTrue((parsed[1].timestampMs ?: 0L) > (parsed[0].timestampMs ?: 0L))
     }
 
     @Test
@@ -83,13 +85,16 @@ class WhatsAppStage3V1AndImportTest {
         val labeled = listOf(
             LabeledExportMessage(
                 message = anonymized[0],
+                labelState = ExportLabelState.ACADEMIC,
                 expectedType = AcademicItemType.ASSIGNMENT,
+                dueDateExpectation = ExportDateExpectation.EXPECT_VALUE,
                 expectedDueDateLocal = "2026-12-18",
+                dueTimeExpectation = ExportDateExpectation.EXPECT_VALUE,
                 expectedDueTimeLocal = "17:00"
             ),
             LabeledExportMessage(
                 message = anonymized[1],
-                expectedType = null
+                labelState = ExportLabelState.NOISE
             )
         )
 

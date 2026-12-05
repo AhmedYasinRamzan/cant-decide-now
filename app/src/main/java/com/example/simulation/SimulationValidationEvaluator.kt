@@ -43,36 +43,10 @@ object SimulationValidationEvaluator {
         val mismatches = mutableListOf<ValidationMismatch>()
         val comparisons = mutableListOf<ItemComparisonResult>()
 
-        // 1. Greedy 1-to-1 structured bipartite matching
-        val candidatePairs = mutableListOf<ScoredPair>()
-        scenario.expectedItems.forEachIndexed { expIdx, expected ->
-            actualItems.forEachIndexed { actIdx, actual ->
-                if (isEligibleMatch(expected, actual)) {
-                    candidatePairs.add(
-                        ScoredPair(
-                            expectedIndex = expIdx,
-                            actualIndex = actIdx,
-                            score = computeMatchScore(expected, actual),
-                            actualId = actual.item.id
-                        )
-                    )
-                }
-            }
-        }
-        candidatePairs.sortWith(
-            compareByDescending<ScoredPair> { it.score }
-                .thenBy { it.expectedIndex }
-                .thenBy { it.actualId }
-        )
-
-        val matchedExpected = mutableMapOf<Int, Int>() // expIdx -> actIdx
-        val matchedActual = mutableSetOf<Int>()
-        for (pair in candidatePairs) {
-            if (pair.expectedIndex !in matchedExpected && pair.actualIndex !in matchedActual) {
-                matchedExpected[pair.expectedIndex] = pair.actualIndex
-                matchedActual.add(pair.actualIndex)
-            }
-        }
+        // 1. Deterministic maximum-cardinality, maximum-weight 1-to-1 bipartite matching
+        // (avoids greedy misassignment when multiple expected items have overlapping eligible actuals)
+        val matchedExpected = computeOptimalBipartiteMatching(scenario.expectedItems, actualItems)
+        val matchedActual = matchedExpected.values.toSet()
 
         var truePositives = 0
         var falsePositives = 0
@@ -124,8 +98,8 @@ object SimulationValidationEvaluator {
                         statusMatched = false,
                         dueDateChecked = expected.checkDueDate,
                         dueDateMatched = if (expected.checkDueDate) false else null,
-                        dueTimeChecked = expected.checkDueDate,
-                        dueTimeMatched = if (expected.checkDueDate) false else null,
+                        dueTimeChecked = expected.checkDueTime,
+                        dueTimeMatched = if (expected.checkDueTime) false else null,
                         reviewStateChecked = expected.expectedNeedsReview != null || expected.expectedReviewReason != null,
                         reviewStateMatched = if (expected.expectedNeedsReview != null || expected.expectedReviewReason != null) false else null,
                         followUpChecked = expected.expectedSourceRelations.isNotEmpty() || expected.expectedMinSourceCount > 1,
@@ -202,11 +176,7 @@ object SimulationValidationEvaluator {
                 dueDateCheckedTotal++
                 val dateMatches = item.dueDateLocal == expected.expectedDueDateLocal &&
                     (expected.expectedDueDateKind == null || item.dueDateKind == expected.expectedDueDateKind.name)
-                val timeMatches = item.dueTimeLocal == expected.expectedDueTimeLocal
-
                 dueDateOk = dateMatches
-                dueTimeOk = timeMatches
-
                 if (dateMatches) {
                     dueDateMatchedTotal++
                 } else {
@@ -224,7 +194,10 @@ object SimulationValidationEvaluator {
                         )
                     )
                 }
-
+            }
+            if (expected.checkDueTime) {
+                val timeMatches = item.dueTimeLocal == expected.expectedDueTimeLocal
+                dueTimeOk = timeMatches
                 if (expected.expectedDueTimeLocal != null) {
                     explicitDueTimeCheckedTotal++
                     if (timeMatches) explicitDueTimeMatchedTotal++
@@ -232,7 +205,6 @@ object SimulationValidationEvaluator {
                     missingDueTimeCheckedTotal++
                     if (timeMatches) missingDueTimeMatchedTotal++
                 }
-
                 if (!timeMatches) {
                     if (SourceRelationType.DEADLINE_UPDATE in expected.expectedSourceRelations) {
                         deadlineAndCancellationPassed = false
@@ -375,7 +347,7 @@ object SimulationValidationEvaluator {
                     statusMatched = statusOk,
                     dueDateChecked = expected.checkDueDate,
                     dueDateMatched = dueDateOk,
-                    dueTimeChecked = expected.checkDueDate,
+                    dueTimeChecked = expected.checkDueTime,
                     dueTimeMatched = dueTimeOk,
                     reviewStateChecked = checkReview,
                     reviewStateMatched = reviewOk,
@@ -387,9 +359,21 @@ object SimulationValidationEvaluator {
             )
         }
 
-        // 3. Evaluate unmatched actual items (False Positives)
+        // 3. Evaluate unmatched actual items (False Positives — excluding context-only unreviewed sources)
         actualItems.forEachIndexed { actIdx, actual ->
             if (actIdx !in matchedActual) {
+                val fromUnreviewedOnly = scenario.unreviewedSourceKeys.isNotEmpty() &&
+                    actual.linkedSources.isNotEmpty() &&
+                    actual.linkedSources.all { src ->
+                        WhatsAppTranscriptAnonymizer.sourceKeyForMessage(
+                            groupName = src.groupName,
+                            sender = src.senderName,
+                            timestampMs = src.messageTimestamp
+                        ) in scenario.unreviewedSourceKeys
+                    }
+                if (fromUnreviewedOnly) {
+                    return@forEachIndexed
+                }
                 falsePositives++
                 unexpectedItemCount++
                 val fpMismatch = ValidationMismatch(
@@ -557,6 +541,107 @@ object SimulationValidationEvaluator {
             userEditProtectionPassed = reports.all { it.metrics.userEditProtectionPassed },
             sourceTraceabilityPassed = reports.all { it.metrics.sourceTraceabilityPassed }
         )
+    }
+
+    /**
+     * Exact deterministic maximum-cardinality, maximum-weight bipartite matching via successive
+     * shortest-path (SPFA) min-cost max-flow on the eligible (expected, actual) graph.
+     * Each eligible edge has weight (1000 + score) so cardinality is maximized first and
+     * structured score second, eliminating greedy misassignment on overlapping candidates.
+     */
+    private fun computeOptimalBipartiteMatching(
+        expectedItems: List<ExpectedAcademicItemAssertion>,
+        actualItems: List<ActualExtractedItemSnapshot>
+    ): Map<Int, Int> {
+        val n = expectedItems.size
+        val m = actualItems.size
+        if (n == 0 || m == 0) return emptyMap()
+
+        val source = 0
+        val expOffset = 1
+        val actOffset = 1 + n
+        val sink = 1 + n + m
+        val totalNodes = sink + 1
+
+        data class Edge(val to: Int, val rev: Int, var cap: Int, val cost: Int)
+        val graph = Array(totalNodes) { mutableListOf<Edge>() }
+
+        fun addEdge(u: Int, v: Int, cap: Int, cost: Int) {
+            val fwd = Edge(v, graph[v].size, cap, cost)
+            val bwd = Edge(u, graph[u].size, 0, -cost)
+            graph[u].add(fwd)
+            graph[v].add(bwd)
+        }
+
+        for (i in 0 until n) {
+            addEdge(source, expOffset + i, 1, 0)
+        }
+        for (j in 0 until m) {
+            addEdge(actOffset + j, sink, 1, 0)
+        }
+        // Order actuals deterministically by actual.item.id for stable tie-breaking
+        val orderedActualIndices = actualItems.indices.sortedBy { actualItems[it].item.id }
+        for (i in 0 until n) {
+            for (j in orderedActualIndices) {
+                if (isEligibleMatch(expectedItems[i], actualItems[j])) {
+                    val weight = 1000 + computeMatchScore(expectedItems[i], actualItems[j])
+                    addEdge(expOffset + i, actOffset + j, 1, -weight)
+                }
+            }
+        }
+
+        val inf = Int.MAX_VALUE / 4
+        while (true) {
+            val dist = IntArray(totalNodes) { inf }
+            val parentNode = IntArray(totalNodes) { -1 }
+            val parentEdge = IntArray(totalNodes) { -1 }
+            val inQueue = BooleanArray(totalNodes)
+            val queue = ArrayDeque<Int>()
+            dist[source] = 0
+            queue.add(source)
+            inQueue[source] = true
+
+            while (queue.isNotEmpty()) {
+                val u = queue.removeFirst()
+                inQueue[u] = false
+                for (edgeIdx in graph[u].indices) {
+                    val e = graph[u][edgeIdx]
+                    if (e.cap > 0 && dist[u] + e.cost < dist[e.to]) {
+                        dist[e.to] = dist[u] + e.cost
+                        parentNode[e.to] = u
+                        parentEdge[e.to] = edgeIdx
+                        if (!inQueue[e.to]) {
+                            queue.add(e.to)
+                            inQueue[e.to] = true
+                        }
+                    }
+                }
+            }
+
+            if (dist[sink] >= 0) break
+
+            var cur = sink
+            while (cur != source) {
+                val p = parentNode[cur]
+                val eIdx = parentEdge[cur]
+                val e = graph[p][eIdx]
+                e.cap -= 1
+                graph[cur][e.rev].cap += 1
+                cur = p
+            }
+        }
+
+        val result = linkedMapOf<Int, Int>()
+        for (i in 0 until n) {
+            val u = expOffset + i
+            for (e in graph[u]) {
+                if (e.to in actOffset until sink && e.cap == 0) {
+                    result[i] = e.to - actOffset
+                    break
+                }
+            }
+        }
+        return result
     }
 
     private fun isEligibleMatch(
