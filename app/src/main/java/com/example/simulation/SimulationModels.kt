@@ -71,5 +71,6 @@ data class SimulationScenario(
     val expectedMaxAcademicSourceRecords: Int? = null,
     val expectedCapturedNotificationsAfterRun: Int? = null,
     val forbiddenTitleSubstrings: List<String> = emptyList(),
-    val unreviewedSourceKeys: Set<String> = emptySet()
+    val unreviewedSourceKeys: Set<String> = emptySet(),
+    val invalidTimestampSourceKeys: Set<String> = emptySet()
 )

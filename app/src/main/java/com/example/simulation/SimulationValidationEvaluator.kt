@@ -314,10 +314,15 @@ object SimulationValidationEvaluator {
             // Authoritative source traceability check for extracted items
             val traceOk = if (item.originType == AcademicItemOrigin.WHATSAPP_EXTRACTED.name) {
                 actual.linkedSources.isNotEmpty() && actual.linkedSources.all { src ->
+                    val srcKey = WhatsAppTranscriptAnonymizer.sourceKeyForMessage(
+                        groupName = src.groupName,
+                        sender = src.senderName,
+                        timestampMs = src.messageTimestamp
+                    )
                     src.groupName.isNotBlank() &&
                         src.senderName.isNotBlank() &&
                         src.messageText.isNotBlank() &&
-                        src.messageTimestamp > 0L
+                        (src.messageTimestamp > 0L || srcKey in scenario.invalidTimestampSourceKeys)
                 }
             } else {
                 true

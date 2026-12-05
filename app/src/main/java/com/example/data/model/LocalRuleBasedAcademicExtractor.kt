@@ -49,11 +49,11 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         val clauses = splitIntoClauses(cleanText)
         val multiClause = clauses.size > 1
         val zoneId = runCatching { ZoneId.of(input.timezoneId) }.getOrElse { ZoneId.systemDefault() }
-        val anchorDateTime = Instant.ofEpochMilli(
-            input.messageTimestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
-        ).atZone(zoneId)
-        val anchorDate = anchorDateTime.toLocalDate()
-        val anchorTime = anchorDateTime.toLocalTime()
+        // Never fall back to System.currentTimeMillis() when messageTimestamp is invalid/missing (<= 0L)
+        val anchorDateTime = input.messageTimestamp.takeIf { it > 0L }
+            ?.let { Instant.ofEpochMilli(it).atZone(zoneId) }
+        val anchorDate = anchorDateTime?.toLocalDate()
+        val anchorTime = anchorDateTime?.toLocalTime()
 
         if (isRollNumberRoster(cleanText, cleanLower)) {
             return AcademicExtractionResult(engineId = engineId, candidates = emptyList())
@@ -206,8 +206,8 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         clause: String,
         fullMessage: String,
         input: AcademicExtractionInput,
-        anchorDate: LocalDate,
-        anchorTime: java.time.LocalTime = java.time.LocalTime.NOON,
+        anchorDate: LocalDate?,
+        anchorTime: java.time.LocalTime? = null,
         isMultiClause: Boolean,
         hasMediaAttachment: Boolean
     ): ExtractedAcademicCandidate? {
@@ -445,8 +445,8 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
 
     internal fun extractDateInfo(
         text: String,
-        anchorDate: LocalDate,
-        anchorTime: java.time.LocalTime = java.time.LocalTime.NOON
+        anchorDate: LocalDate?,
+        anchorTime: java.time.LocalTime? = null
     ): ExtractedDateInfo {
         val lower = text.lowercase(Locale.ROOT)
         val timeInfo = extractTimeInfo(lower, anchorTime)
@@ -469,6 +469,14 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             val parsed = resolveDayMonthYear(day, month, explicitYear, anchorDate)
             if (parsed != null) {
                 return buildResolvedDate(parsed, timeInfo, m.value)
+            } else if (explicitYear == null && anchorDate == null) {
+                return ExtractedDateInfo(
+                    dueDateLocal = null,
+                    dueTimeLocal = dueTimeLocal,
+                    dueDateKind = DueDateKind.AMBIGUOUS_TEXT_ONLY,
+                    dueTextRaw = combineRaw(m.value, rawTimeText),
+                    reviewReason = AcademicReviewReason.AMBIGUOUS_RELATIVE_DATE
+                )
             }
         }
         monthDayRegex.find(lower)?.let { m ->
@@ -478,6 +486,14 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             val parsed = resolveDayMonthYear(day, month, explicitYear, anchorDate)
             if (parsed != null) {
                 return buildResolvedDate(parsed, timeInfo, m.value)
+            } else if (explicitYear == null && anchorDate == null) {
+                return ExtractedDateInfo(
+                    dueDateLocal = null,
+                    dueTimeLocal = dueTimeLocal,
+                    dueDateKind = DueDateKind.AMBIGUOUS_TEXT_ONLY,
+                    dueTextRaw = combineRaw(m.value, rawTimeText),
+                    reviewReason = AcademicReviewReason.AMBIGUOUS_RELATIVE_DATE
+                )
             }
         }
 
@@ -488,9 +504,19 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             val yRaw = m.groupValues[3].toIntOrNull()
             if (a != null && b != null) {
                 val year = when {
-                    yRaw == null -> anchorDate.year
-                    yRaw < 100 -> 2000 + yRaw
-                    else -> yRaw
+                    yRaw != null && yRaw < 100 -> 2000 + yRaw
+                    yRaw != null -> yRaw
+                    anchorDate != null -> anchorDate.year
+                    else -> null
+                }
+                if (year == null) {
+                    return ExtractedDateInfo(
+                        dueDateLocal = null,
+                        dueTimeLocal = dueTimeLocal,
+                        dueDateKind = DueDateKind.AMBIGUOUS_TEXT_ONLY,
+                        dueTextRaw = combineRaw(m.value, rawTimeText),
+                        reviewReason = AcademicReviewReason.AMBIGUOUS_RELATIVE_DATE
+                    )
                 }
                 if (a in 13..31 && b in 1..12) {
                     val parsed = runCatching { LocalDate.of(year, b, a) }.getOrNull()
@@ -519,13 +545,33 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             }
         }
 
-        // 4. Clear short-horizon relatives: today, tonight, tomorrow
+        // 4. Clear short-horizon relatives: today, tonight, tomorrow (require a valid anchorDate)
         if (Regex("\\b(today|tonight)\\b").containsMatchIn(lower)) {
             val raw = Regex("\\b(today|tonight)\\b").find(lower)!!.value
-            return buildResolvedDate(anchorDate, timeInfo, raw)
+            return if (anchorDate != null) {
+                buildResolvedDate(anchorDate, timeInfo, raw)
+            } else {
+                ExtractedDateInfo(
+                    dueDateLocal = null,
+                    dueTimeLocal = dueTimeLocal,
+                    dueDateKind = DueDateKind.AMBIGUOUS_TEXT_ONLY,
+                    dueTextRaw = combineRaw(raw, rawTimeText),
+                    reviewReason = AcademicReviewReason.AMBIGUOUS_RELATIVE_DATE
+                )
+            }
         }
         if (Regex("\\btomorrow\\b").containsMatchIn(lower)) {
-            return buildResolvedDate(anchorDate.plusDays(1), timeInfo, "tomorrow")
+            return if (anchorDate != null) {
+                buildResolvedDate(anchorDate.plusDays(1), timeInfo, "tomorrow")
+            } else {
+                ExtractedDateInfo(
+                    dueDateLocal = null,
+                    dueTimeLocal = dueTimeLocal,
+                    dueDateKind = DueDateKind.AMBIGUOUS_TEXT_ONLY,
+                    dueTextRaw = combineRaw("tomorrow", rawTimeText),
+                    reviewReason = AcademicReviewReason.AMBIGUOUS_RELATIVE_DATE
+                )
+            }
         }
 
         // 5. Ambiguous "next <weekday>" — never guess between this coming week vs following week
@@ -550,12 +596,11 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             )
         }
 
-        // 7. Explicit weekday ("Friday", "on Tuesday", "this Monday")
+        // 7. Explicit weekday ("Friday", "on Tuesday", "this Monday") — requires valid anchorDate
         weekdayRegex.find(lower)?.let { m ->
             val targetDow = parseDayOfWeek(m.groupValues[1])
             if (targetDow != null) {
-                if (targetDow == anchorDate.dayOfWeek) {
-                    // Same weekday as message date is ambiguous (today vs +7 days)
+                if (anchorDate == null || targetDow == anchorDate.dayOfWeek) {
                     return ExtractedDateInfo(
                         dueDateLocal = null,
                         dueTimeLocal = dueTimeLocal,
@@ -574,7 +619,7 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
 
         // 8. Time or midnight mentioned without any date -> only resolve to anchorDate when
         // immediate same-day context (e.g. "will start at 9.25 sharp") clearly establishes today
-        if (dueTimeLocal != null && timeInfo.impliesSameDay) {
+        if (dueTimeLocal != null && timeInfo.impliesSameDay && anchorDate != null) {
             return buildResolvedDate(anchorDate, timeInfo, rawTimeText ?: dueTimeLocal)
         }
         if (dueTimeLocal != null || rawTimeText != null) {
@@ -615,7 +660,7 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
 
     private fun extractTimeInfo(
         lower: String,
-        anchorTime: java.time.LocalTime = java.time.LocalTime.NOON
+        anchorTime: java.time.LocalTime? = null
     ): TimeExtractionResult {
         amPmTimeRegex.find(lower)?.let { m ->
             val rawHour = m.groupValues[1].toIntOrNull() ?: return@let
@@ -660,7 +705,7 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
                     meridiem == "pm" && rawH < 12 -> rawH + 12
                     rawH >= 13 -> rawH
                     // Unambiguous imminent same-day time (e.g. sent 09:14, "will start at 9.25 sharp")
-                    hasSharp -> {
+                    hasSharp && anchorTime != null -> {
                         val amCandidate = java.time.LocalTime.of(if (rawH == 12) 0 else rawH, min)
                         val pmCandidate = java.time.LocalTime.of(if (rawH == 12) 12 else rawH + 12, min)
                         val amDiff = java.time.Duration.between(anchorTime, amCandidate).toMinutes()
@@ -698,13 +743,14 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         day: Int?,
         month: Month?,
         explicitYear: Int?,
-        anchorDate: LocalDate
+        anchorDate: LocalDate?
     ): LocalDate? {
         if (day == null || month == null || day !in 1..31) return null
         if (explicitYear != null) {
             val year = if (explicitYear < 100) 2000 + explicitYear else explicitYear
             return runCatching { LocalDate.of(year, month, day) }.getOrNull()
         }
+        if (anchorDate == null) return null
         val sameYear = runCatching { LocalDate.of(anchorDate.year, month, day) }.getOrNull() ?: return null
         return if (sameYear.isBefore(anchorDate.minusDays(60))) {
             runCatching { LocalDate.of(anchorDate.year + 1, month, day) }.getOrNull() ?: sameYear
@@ -744,13 +790,13 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         category: AcademicItemType,
         lower: String,
         dateInfo: ExtractedDateInfo,
-        anchorDate: LocalDate
+        anchorDate: LocalDate?
     ): AcademicPriority {
         if (category == AcademicItemType.EXAM || urgentRegex.containsMatchIn(lower)) {
             return AcademicPriority.HIGH
         }
         val dueDate = dateInfo.dueDateLocal?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        if (dueDate != null && !dueDate.isAfter(anchorDate.plusDays(2))) {
+        if (anchorDate != null && dueDate != null && !dueDate.isAfter(anchorDate.plusDays(2))) {
             return AcademicPriority.HIGH
         }
         return when (category) {

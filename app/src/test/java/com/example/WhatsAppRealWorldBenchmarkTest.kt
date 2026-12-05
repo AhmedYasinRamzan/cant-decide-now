@@ -178,7 +178,7 @@ class WhatsAppRealWorldBenchmarkTest {
         assertEquals(3, parsed.size)
         assertEquals(ExportPeriodClassification.HISTORICAL, parsed[0].periodClassification)
         assertEquals(ExportPeriodClassification.HISTORICAL, parsed[1].periodClassification)
-        assertEquals(ExportPeriodClassification.CURRENT, parsed[2].periodClassification)
+        assertEquals(ExportPeriodClassification.LATEST_IN_EXPORT, parsed[2].periodClassification)
 
         val anonymized = WhatsAppTranscriptAnonymizer.anonymize(parsed)
         val scenario = WhatsAppTranscriptAnonymizer.buildScenarioFromLabeledTranscript(
@@ -207,13 +207,76 @@ class WhatsAppRealWorldBenchmarkTest {
             sandbox.close()
         }
 
-        // 2. Export with NO rename events -> must be UNCERTAIN, never automatically CURRENT
+        // 2. Export with NO rename events -> must be UNCERTAIN, never automatically LATEST_IN_EXPORT
         val noRenameExport = """
             08/09/2026, 4:22 pm - Lecturer: Assignment 1 due 15/09/2026.
         """.trimIndent()
         val uncertainParsed = WhatsAppExportParser.parse(noRenameExport)
         assertEquals(1, uncertainParsed.size)
         assertEquals(ExportPeriodClassification.UNCERTAIN, uncertainParsed[0].periodClassification)
+
+        // 3. Old export whose latest period is from a past semester (Spring 2025) must be LATEST_IN_EXPORT, not CURRENT
+        val oldSemesterExport = """
+            20/02/2025, 8:36 am - CR_01 created group "Linear Algebra CS-3rd Spring-24".
+            21/02/2025, 9:00 am - Prof_Old: Assignment 1 due 26/02/2025.
+            27/02/2025, 9:11 am - CR_01 changed the group name from "Linear Algebra CS-3rd Spring-24" to "Linear Algebra CS-3rd Spring-25".
+            13/03/2025, 8:42 am - Prof_Old: Quiz 1 on 18/03/2025.
+        """.trimIndent()
+        val oldParsed = WhatsAppExportParser.parse(oldSemesterExport)
+        assertEquals(2, oldParsed.size)
+        assertEquals(ExportPeriodClassification.HISTORICAL, oldParsed[0].periodClassification)
+        assertEquals(ExportPeriodClassification.LATEST_IN_EXPORT, oldParsed[1].periodClassification)
+    }
+
+    @Test
+    fun invalidSourceTimestampNeverFabricatesRelativeDeadlines() = runBlocking {
+        val raw = """
+            04/12/2026, 09:00 am - Prof: Assignment 1 due 15/12/2026.
+            32/13/2026, 10:00 am - Prof: Quiz 1 tomorrow at 10:00 AM.
+            04/12/2026, 25:99 - Prof: Assignment 2 due 20/12/2026.
+        """.trimIndent()
+
+        val parsed = WhatsAppExportParser.parse(raw)
+        assertEquals(3, parsed.size)
+        assertNull(parsed[1].timestampMs)
+        assertNull(parsed[2].timestampMs)
+
+        val anonymized = WhatsAppTranscriptAnonymizer.anonymize(parsed)
+        val scenario = WhatsAppTranscriptAnonymizer.buildScenarioFromLabeledTranscript(
+            datasetName = "Timestamp Isolation Test",
+            labeledMessages = anonymized.map { LabeledExportMessage(message = it, labelState = ExportLabelState.UNREVIEWED) }
+        )
+
+        // Verify replay steps NEVER inject synthetic non-zero timestamps for invalid messages
+        val postSteps = scenario.steps.filterIsInstance<SimulationStep.PostNotification>()
+        assertTrue(postSteps[0].payload.postTime > 0L)
+        assertEquals("Invalid date message must keep postTime=0L", 0L, postSteps[1].payload.postTime)
+        assertEquals("Invalid time message must keep postTime=0L", 0L, postSteps[2].payload.postTime)
+
+        val sandbox = SimulationSandboxFactory.create(
+            context = ApplicationProvider.getApplicationContext(),
+            defaultTimezoneId = "Asia/Karachi",
+            allowMainThreadQueries = true
+        )
+        try {
+            val report = SimulationRunner(sandbox).runScenario(scenario)
+            val quizItem = report.actualItems.firstOrNull { it.item.title.contains("Quiz 1", ignoreCase = true) }
+            assertNotNull("Quiz 1 should still be extracted for review", quizItem)
+            assertNull(
+                "Relative 'tomorrow' on invalid-timestamp message MUST NOT fabricate a due date",
+                quizItem!!.item.dueDateLocal
+            )
+            assertEquals(DueDateKind.AMBIGUOUS_TEXT_ONLY.name, quizItem.item.dueDateKind)
+            assertTrue("Relative date with invalid source timestamp must require review", quizItem.item.needsReview)
+            assertEquals("Source record must retain 0L (unfabricated) timestamp", 0L, quizItem.linkedSources.first().messageTimestamp)
+
+            val assign2Item = report.actualItems.firstOrNull { it.item.title.contains("Assignment 2", ignoreCase = true) }
+            assertNotNull("Assignment 2 with explicit full date should still extract", assign2Item)
+            assertEquals("Explicit full date 20/12/2026 does not need anchor timestamp", "2026-12-20", assign2Item!!.item.dueDateLocal)
+            assertEquals("Source record must retain 0L (unfabricated) timestamp", 0L, assign2Item.linkedSources.first().messageTimestamp)
+        } finally {
+            sandbox.close()
+        }
     }
 
     @Test

@@ -522,7 +522,7 @@ fun SimulationLabScreen(
                                 FilterChip(
                                     selected = importPeriodFilter == period,
                                     onClick = { importPeriodFilter = period; importPageIndex = 0 },
-                                    label = { Text("${period.name} ($count)", fontSize = 11.sp) }
+                                    label = { Text("${period.name.replace('_', ' ')} ($count)", fontSize = 11.sp) }
                                 )
                             }
                             FilterChip(

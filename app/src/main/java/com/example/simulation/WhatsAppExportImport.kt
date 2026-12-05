@@ -10,7 +10,7 @@ import java.util.Locale
 
 enum class ExportPeriodClassification {
     HISTORICAL,
-    CURRENT,
+    LATEST_IN_EXPORT,
     UNCERTAIN
 }
 
@@ -227,7 +227,7 @@ object WhatsAppExportParser {
             val classification = if (msg.periodIndex < latestPeriod) {
                 ExportPeriodClassification.HISTORICAL
             } else {
-                ExportPeriodClassification.CURRENT
+                ExportPeriodClassification.LATEST_IN_EXPORT
             }
             msg.copy(periodClassification = classification)
         }
@@ -403,20 +403,22 @@ object WhatsAppTranscriptAnonymizer {
 
         val selectedGroups = linkedSetOf<String>()
         val unreviewedSourceKeys = linkedSetOf<String>()
-        var lastKnownTs = anchor
+        val invalidTimestampSourceKeys = linkedSetOf<String>()
 
         val steps = effectiveMessages.mapIndexed { idx, entry ->
             val groupName = periodGroupIdentity(cleanName, entry.message)
             selectedGroups.add(groupName)
-            // Preserve chronological order even when a message timestamp could not be parsed,
-            // without ever using System.currentTimeMillis()
-            val replayTs = entry.message.timestampMs ?: (lastKnownTs + 1_000L)
-            lastKnownTs = replayTs
+            // Never fabricate or pass a synthetic timestamp into production extraction.
+            // Invalid/missing source timestamps stay 0L so relative deadlines are never
+            // resolved against a fabricated clock; chronological order is preserved by step order.
+            val sourceTs = entry.message.timestampMs ?: 0L
+            val sourceKey = sourceKeyForMessage(groupName, entry.message.anonymizedSender, sourceTs)
 
+            if (entry.message.timestampMs == null) {
+                invalidTimestampSourceKeys.add(sourceKey)
+            }
             if (entry.labelState == ExportLabelState.UNREVIEWED) {
-                unreviewedSourceKeys.add(
-                    sourceKeyForMessage(groupName, entry.message.anonymizedSender, replayTs)
-                )
+                unreviewedSourceKeys.add(sourceKey)
             }
 
             SimulationStep.PostNotification(
@@ -426,7 +428,7 @@ object WhatsAppTranscriptAnonymizer {
                     groupName = groupName,
                     sender = entry.message.anonymizedSender,
                     text = entry.message.anonymizedText,
-                    postTime = replayTs
+                    postTime = sourceTs
                 )
             )
         }
@@ -480,7 +482,8 @@ object WhatsAppTranscriptAnonymizer {
             selectedGroups = selectedGroups.toList(),
             steps = steps,
             expectedItems = expectations,
-            unreviewedSourceKeys = unreviewedSourceKeys
+            unreviewedSourceKeys = unreviewedSourceKeys,
+            invalidTimestampSourceKeys = invalidTimestampSourceKeys
         )
     }
 }
