@@ -13,7 +13,10 @@ data class ParsedWhatsAppExportMessage(
     val timestampMs: Long,
     val rawDateTimeText: String,
     val rawSender: String,
-    val messageText: String
+    val messageText: String,
+    val activeGroupName: String? = null,
+    val periodIndex: Int = 0,
+    val isHistoricalPeriod: Boolean = false
 )
 
 data class AnonymizedExportMessage(
@@ -21,7 +24,10 @@ data class AnonymizedExportMessage(
     val timestampMs: Long,
     val rawDateTimeText: String,
     val anonymizedSender: String,
-    val anonymizedText: String
+    val anonymizedText: String,
+    val activeGroupName: String? = null,
+    val periodIndex: Int = 0,
+    val isHistoricalPeriod: Boolean = false
 )
 
 data class LabeledExportMessage(
@@ -48,15 +54,30 @@ object WhatsAppExportParser {
         "^\\[(\\d{1,2}/\\d{1,2}/\\d{2,4}),\\s+(\\d{1,2}:\\d{2}(?::\\d{2})?(?:[\\s\\u202F\\u00A0]*(?:am|pm|AM|PM))?)\\]\\s+(.+)$"
     )
 
+    private val groupCreatedRegex = Regex("""created group\s+"([^"]+)"""", RegexOption.IGNORE_CASE)
+    private val groupRenamedRegex = Regex(
+        """changed the (?:group name|subject) from\s+"([^"]+)"\s+to\s+"([^"]+)"""",
+        RegexOption.IGNORE_CASE
+    )
+
     private val systemNoticePatterns = listOf(
         Regex("messages and calls are end-to-end encrypted", RegexOption.IGNORE_CASE),
         Regex("created group", RegexOption.IGNORE_CASE),
         Regex("added you", RegexOption.IGNORE_CASE),
         Regex("changed the subject", RegexOption.IGNORE_CASE),
+        Regex("changed the group name", RegexOption.IGNORE_CASE),
         Regex("changed this group's icon", RegexOption.IGNORE_CASE),
+        Regex("changed this group's settings", RegexOption.IGNORE_CASE),
         Regex("left$", RegexOption.IGNORE_CASE),
         Regex("joined using this group's invite link", RegexOption.IGNORE_CASE),
         Regex("security code .* changed", RegexOption.IGNORE_CASE)
+    )
+
+    private val noiseOnlyBodies = setOf(
+        "<media omitted>",
+        "this message was deleted",
+        "you deleted this message",
+        "null"
     )
 
     fun parse(
@@ -71,18 +92,24 @@ object WhatsAppExportParser {
         var currentRawDt = ""
         var currentSender: String? = null
         val currentBody = StringBuilder()
+        var currentGroupName: String? = null
+        var currentPeriodIndex = 0
+        var hasObservedRename = false
 
         fun flushCurrent() {
             val sender = currentSender ?: return
             val body = currentBody.toString().trim()
-            if (body.isNotEmpty() && !isSystemText(body)) {
+            if (body.isNotEmpty() && !isSystemText(body) && body.lowercase(Locale.ROOT) !in noiseOnlyBodies) {
                 result.add(
                     ParsedWhatsAppExportMessage(
                         index = result.size,
                         timestampMs = currentTs,
                         rawDateTimeText = currentRawDt,
                         rawSender = sender,
-                        messageText = body
+                        messageText = body,
+                        activeGroupName = currentGroupName,
+                        periodIndex = currentPeriodIndex,
+                        isHistoricalPeriod = false
                     )
                 )
             }
@@ -90,7 +117,10 @@ object WhatsAppExportParser {
             currentBody.clear()
         }
 
-        val normalizedInput = rawText.replace("\uFEFF", "").replace("\u200E", "").replace("\u200F", "")
+        val normalizedInput = rawText
+            .replace("\uFEFF", "")
+            .replace("\u200E", "")
+            .replace("\u200F", "")
         for (rawLine in normalizedInput.lineSequence()) {
             val line = rawLine.trimEnd('\r')
             val match = androidLineRegex.matchEntire(line) ?: iosLineRegex.matchEntire(line)
@@ -101,7 +131,20 @@ object WhatsAppExportParser {
                 val remainder = match.groupValues[3]
                 val colonIdx = remainder.indexOf(": ")
                 if (colonIdx <= 0) {
-                    // WhatsApp system line without "Sender: Message" boundary
+                    // Track group creation & rename events to identify multi-semester boundaries
+                    groupRenamedRegex.find(remainder)?.let { m ->
+                        val newName = m.groupValues[2].trim()
+                        if (newName.isNotEmpty() && !newName.equals(currentGroupName, ignoreCase = true)) {
+                            currentGroupName = newName
+                            currentPeriodIndex += 1
+                            hasObservedRename = true
+                        }
+                    } ?: groupCreatedRegex.find(remainder)?.let { m ->
+                        val createdName = m.groupValues[1].trim()
+                        if (createdName.isNotEmpty()) {
+                            currentGroupName = createdName
+                        }
+                    }
                     continue
                 }
                 val sender = remainder.substring(0, colonIdx).trim()
@@ -119,7 +162,14 @@ object WhatsAppExportParser {
             }
         }
         flushCurrent()
-        return result
+
+        if (!hasObservedRename) {
+            return result
+        }
+        val latestPeriod = currentPeriodIndex
+        return result.map { msg ->
+            msg.copy(isHistoricalPeriod = msg.periodIndex < latestPeriod)
+        }
     }
 
     private fun isSystemText(text: String): Boolean {
@@ -198,7 +248,10 @@ object WhatsAppTranscriptAnonymizer {
                 timestampMs = msg.timestampMs,
                 rawDateTimeText = msg.rawDateTimeText,
                 anonymizedSender = alias,
-                anonymizedText = redactSensitiveTokens(msg.messageText)
+                anonymizedText = redactSensitiveTokens(msg.messageText),
+                activeGroupName = msg.activeGroupName,
+                periodIndex = msg.periodIndex,
+                isHistoricalPeriod = msg.isHistoricalPeriod
             )
         }
     }
@@ -216,17 +269,23 @@ object WhatsAppTranscriptAnonymizer {
     fun buildScenarioFromLabeledTranscript(
         datasetName: String,
         labeledMessages: List<LabeledExportMessage>,
-        timezoneId: String = SimulationDatasets.DEFAULT_TIMEZONE_ID
+        timezoneId: String = SimulationDatasets.DEFAULT_TIMEZONE_ID,
+        excludeHistoricalPeriods: Boolean = false
     ): SimulationScenario {
+        val effectiveMessages = if (excludeHistoricalPeriods) {
+            labeledMessages.filterNot { it.message.isHistoricalPeriod }
+        } else {
+            labeledMessages
+        }
         val cleanName = datasetName.trim().ifEmpty { "Imported WhatsApp Chat" }
         val groupName = "Sim Import: $cleanName"
-        val anchor = labeledMessages.firstOrNull()?.message?.timestampMs ?: SimulationDatasets.DEFAULT_ANCHOR_MS
+        val anchor = effectiveMessages.firstOrNull()?.message?.timestampMs ?: SimulationDatasets.DEFAULT_ANCHOR_MS
         val idHash = MessageDigest.getInstance("SHA-256")
-            .digest("$cleanName|${labeledMessages.size}".toByteArray(Charsets.UTF_8))
+            .digest("$cleanName|${effectiveMessages.size}".toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
             .take(8)
 
-        val steps = labeledMessages.mapIndexed { idx, entry ->
+        val steps = effectiveMessages.mapIndexed { idx, entry ->
             SimulationStep.PostNotification(
                 label = "Msg #${idx + 1} (${entry.message.anonymizedSender})",
                 payload = SimulationDatasets.groupMessage(
@@ -239,7 +298,7 @@ object WhatsAppTranscriptAnonymizer {
             )
         }
 
-        val expectations = labeledMessages.mapIndexedNotNull { idx, entry ->
+        val expectations = effectiveMessages.mapIndexedNotNull { idx, entry ->
             val expectedType = entry.expectedType ?: return@mapIndexedNotNull null
             val snippet = entry.message.anonymizedText
                 .lineSequence()

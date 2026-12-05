@@ -49,9 +49,15 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         val clauses = splitIntoClauses(cleanText)
         val multiClause = clauses.size > 1
         val zoneId = runCatching { ZoneId.of(input.timezoneId) }.getOrElse { ZoneId.systemDefault() }
-        val anchorDate = Instant.ofEpochMilli(
+        val anchorDateTime = Instant.ofEpochMilli(
             input.messageTimestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
-        ).atZone(zoneId).toLocalDate()
+        ).atZone(zoneId)
+        val anchorDate = anchorDateTime.toLocalDate()
+        val anchorTime = anchorDateTime.toLocalTime()
+
+        if (isRollNumberRoster(cleanText, cleanLower)) {
+            return AcademicExtractionResult(engineId = engineId, candidates = emptyList())
+        }
 
         val candidates = clauses.mapNotNull { clause ->
             extractClauseCandidate(
@@ -59,6 +65,7 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
                 fullMessage = cleanText,
                 input = input,
                 anchorDate = anchorDate,
+                anchorTime = anchorTime,
                 isMultiClause = multiClause,
                 hasMediaAttachment = attachmentMeta.hasImageOrDocAttachment
             )
@@ -82,11 +89,48 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
                 hasNonNoiseAttachment = true
             }
         }
-        val stripped = attachmentTagRegex.replace(text, " ").replace(Regex("[ \\t]+"), " ").trim()
+        var cleaned = text
+            .replace("\u2068", "")
+            .replace("\u2069", "")
+            .replace("\u200E", "")
+            .replace("\u200F", "")
+            .replace(editedSuffixRegex, "")
+            .replace(mediaOmittedRegex, "")
+        if (mediaFileAttachedRegex.containsMatchIn(cleaned)) {
+            hasNonNoiseAttachment = true
+            cleaned = mediaFileAttachedRegex.replace(cleaned, "")
+        }
+        cleaned = genericFileAttachedSuffixRegex.replace(cleaned, "")
+        val stripped = attachmentTagRegex.replace(cleaned, " ")
+            .lines()
+            .joinToString("\n") { it.replace(Regex("[ \\t]+"), " ").trim() }
+            .trim()
         return AttachmentInfo(
             textWithoutAttachmentTags = stripped,
             hasImageOrDocAttachment = hasNonNoiseAttachment
         )
+    }
+
+    private fun isRollNumberRoster(cleanText: String, cleanLower: String): Boolean {
+        val hasSubmissionOrDeadlineDirective = Regex(
+            "\\b(?:due\\s+date|last\\s+date|deadline|submit\\s+(?:before|by|on|till|until|to)|submission\\s*:|will\\s+be\\s+held)\\b",
+            RegexOption.IGNORE_CASE
+        ).containsMatchIn(cleanLower)
+        if (hasSubmissionOrDeadlineDirective) return false
+
+        val lines = cleanText.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toList()
+        if (lines.size < 2) return false
+
+        val bodyAfterHeader = lines.drop(1).joinToString(" ")
+        val tokens = bodyAfterHeader.split(Regex("[\\s,;]+")).filter { it.isNotBlank() }
+        if (tokens.size < 4) return false
+
+        val rollTokens = tokens.count { token ->
+            val digits = token.removePrefix("+")
+            digits.length in 2..4 && digits.all { it.isDigit() } && (digits.toIntOrNull() ?: 0) !in 2020..2035
+        }
+        val ratio = rollTokens.toDouble() / tokens.size.toDouble()
+        return rollTokens >= 4 && ratio >= 0.5
     }
 
     private fun isShortNoise(lower: String): Boolean {
@@ -163,6 +207,7 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         fullMessage: String,
         input: AcademicExtractionInput,
         anchorDate: LocalDate,
+        anchorTime: java.time.LocalTime = java.time.LocalTime.NOON,
         isMultiClause: Boolean,
         hasMediaAttachment: Boolean
     ): ExtractedAcademicCandidate? {
@@ -177,7 +222,7 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         val hasDocFile = documentFileRegex.containsMatchIn(rawLower) || clause.contains("📄")
         val hasAcademicUrl = academicUrlRegex.containsMatchIn(rawLower)
         val anchorKey = extractAnchorKey(lower)
-        val dateInfo = extractDateInfo(clause, anchorDate)
+        val dateInfo = extractDateInfo(clause, anchorDate, anchorTime)
         val hasDirectiveOrSchedule = directiveCueRegex.containsMatchIn(lower) ||
             dateInfo.dueDateLocal != null ||
             dateInfo.dueTimeLocal != null ||
@@ -235,6 +280,29 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
                 reviewReason = reviewReason ?: if (dateInfo.dueDateLocal == null) AcademicReviewReason.MISSING_DUE_DATE else null,
                 extractedSnippet = if (isMultiClause) clause.take(180) else null,
                 dedupKeyHint = "deadline_change|${anchorKey ?: title.lowercase(Locale.ROOT)}|${dateInfo.dueDateLocal ?: dateInfo.dueTextRaw.orEmpty()}"
+            )
+        }
+
+        // 2b. Informational syllabus / paper pattern / grading observation (not an actionable task)
+        if (informationalNoticeOverrideRegex.containsMatchIn(lower) &&
+            dateInfo.dueDateLocal == null &&
+            !Regex("\\b(?:submit|submission|due|deadline|will\\s+be\\s+held|will\\s+start)\\b", RegexOption.IGNORE_CASE).containsMatchIn(lower)
+        ) {
+            val title = buildConciseTitle(clause)
+            val reviewReason = if (input.isTruncated) AcademicReviewReason.TRUNCATED_SOURCE_MESSAGE else null
+            return ExtractedAcademicCandidate(
+                itemType = AcademicItemType.ANNOUNCEMENT,
+                isActionableTask = false,
+                title = title,
+                details = clause.takeIf { it != title },
+                anchorKey = anchorKey,
+                dateInfo = dateInfo,
+                priority = AcademicPriority.MEDIUM,
+                confidence = AcademicConfidence.HIGH,
+                needsReview = reviewReason != null,
+                reviewReason = reviewReason,
+                extractedSnippet = if (isMultiClause) clause.take(180) else null,
+                dedupKeyHint = "announcement|${normalizeTitleForDedup(title)}"
             )
         }
 
@@ -375,9 +443,13 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         }
     }
 
-    internal fun extractDateInfo(text: String, anchorDate: LocalDate): ExtractedDateInfo {
+    internal fun extractDateInfo(
+        text: String,
+        anchorDate: LocalDate,
+        anchorTime: java.time.LocalTime = java.time.LocalTime.NOON
+    ): ExtractedDateInfo {
         val lower = text.lowercase(Locale.ROOT)
-        val timeInfo = extractTimeInfo(lower)
+        val timeInfo = extractTimeInfo(lower, anchorTime)
         val dueTimeLocal = timeInfo.dueTimeLocal
         val rawTimeText = timeInfo.rawTimeText
 
@@ -500,7 +572,11 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             }
         }
 
-        // 8. Time or midnight mentioned without any date -> do not fabricate a date or time
+        // 8. Time or midnight mentioned without any date -> only resolve to anchorDate when
+        // immediate same-day context (e.g. "will start at 9.25 sharp") clearly establishes today
+        if (dueTimeLocal != null && timeInfo.impliesSameDay) {
+            return buildResolvedDate(anchorDate, timeInfo, rawTimeText ?: dueTimeLocal)
+        }
         if (dueTimeLocal != null || rawTimeText != null) {
             return ExtractedDateInfo(
                 dueDateLocal = null,
@@ -537,7 +613,10 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         }
     }
 
-    private fun extractTimeInfo(lower: String): TimeExtractionResult {
+    private fun extractTimeInfo(
+        lower: String,
+        anchorTime: java.time.LocalTime = java.time.LocalTime.NOON
+    ): TimeExtractionResult {
         amPmTimeRegex.find(lower)?.let { m ->
             val rawHour = m.groupValues[1].toIntOrNull() ?: return@let
             val minute = m.groupValues[2].takeIf { it.isNotBlank() }?.toIntOrNull() ?: 0
@@ -565,6 +644,39 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
                 return TimeExtractionResult(
                     dueTimeLocal = String.format(Locale.ROOT, "%02d:%02d", h, min),
                     rawTimeText = m.value
+                )
+            }
+        }
+        dotClockTimeRegex.find(lower)?.let { m ->
+            val rawH = m.groupValues[1].toIntOrNull() ?: return@let
+            val min = m.groupValues[2].toIntOrNull() ?: return@let
+            val meridiem = m.groupValues[3].lowercase(Locale.ROOT)
+            val hasSharp = m.groupValues[4].isNotBlank()
+            if (rawH in 1..23 && min in 0..59) {
+                val hour24 = when {
+                    meridiem == "am" && rawH == 12 -> 0
+                    meridiem == "am" -> rawH
+                    meridiem == "pm" && rawH == 12 -> 12
+                    meridiem == "pm" && rawH < 12 -> rawH + 12
+                    rawH >= 13 -> rawH
+                    // Unambiguous imminent same-day time (e.g. sent 09:14, "will start at 9.25 sharp")
+                    hasSharp -> {
+                        val amCandidate = java.time.LocalTime.of(if (rawH == 12) 0 else rawH, min)
+                        val pmCandidate = java.time.LocalTime.of(if (rawH == 12) 12 else rawH + 12, min)
+                        val amDiff = java.time.Duration.between(anchorTime, amCandidate).toMinutes()
+                        val pmDiff = java.time.Duration.between(anchorTime, pmCandidate).toMinutes()
+                        when {
+                            amDiff in 0..180 && pmDiff !in 0..180 -> amCandidate.hour
+                            pmDiff in 0..180 && amDiff !in 0..180 -> pmCandidate.hour
+                            else -> return@let
+                        }
+                    }
+                    else -> return@let
+                }
+                return TimeExtractionResult(
+                    dueTimeLocal = String.format(Locale.ROOT, "%02d:%02d", hour24, min),
+                    rawTimeText = m.value.trim(),
+                    impliesSameDay = hasSharp && immediateStartRegex.containsMatchIn(lower)
                 )
             }
         }
@@ -649,13 +761,40 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
     }
 
     private fun buildConciseTitle(text: String): String {
-        val firstLine = text.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: text.trim()
-        val collapsed = firstLine.replace(Regex("\\s+"), " ")
+        val nonBlankLines = text.lineSequence()
+            .map { stripWhatsAppMarkdown(it.trim()) }
+            .filter { it.isNotBlank() }
+            .toList()
+        val firstLine = nonBlankLines.firstOrNull() ?: stripWhatsAppMarkdown(text.trim())
+        val combined = if (
+            nonBlankLines.size >= 2 &&
+            (firstLine.endsWith(":") || firstLine.length <= 22) &&
+            !urlRegex.containsMatchIn(firstLine)
+        ) {
+            val secondLine = nonBlankLines[1]
+            val thirdLine = nonBlankLines.getOrNull(2)
+            val base = "${firstLine.trimEnd(':')} — ${secondLine.trimEnd(':')}"
+            if (secondLine.endsWith(":") && !thirdLine.isNullOrBlank() && base.length < 48) {
+                "$base: $thirdLine"
+            } else {
+                base
+            }
+        } else {
+            firstLine
+        }
+        val collapsed = combined.replace(Regex("\\s+"), " ").trim()
         return if (collapsed.length <= MAX_TITLE_LENGTH) {
             collapsed
         } else {
             collapsed.take(MAX_TITLE_LENGTH - 1).trimEnd() + "…"
         }
+    }
+
+    private fun stripWhatsAppMarkdown(line: String): String {
+        return line
+            .replace(Regex("[*~]+"), "")
+            .replace(Regex("(?<![A-Za-z0-9])_([^_\\n]+)_(?![A-Za-z0-9])"), "$1")
+            .trim()
     }
 
     private fun normalizeTitleForDedup(title: String): String {
@@ -674,7 +813,8 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
     private data class TimeExtractionResult(
         val dueTimeLocal: String?,
         val rawTimeText: String?,
-        val hasAmbiguousMidnight: Boolean = false
+        val hasAmbiguousMidnight: Boolean = false,
+        val impliesSameDay: Boolean = false
     )
 
     companion object {
@@ -698,6 +838,13 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         )
 
         private val attachmentTagRegex = Regex("\\[Attachment:\\s*([^\\]]+)\\]", RegexOption.IGNORE_CASE)
+        private val editedSuffixRegex = Regex("\\s*<This message was edited>\\s*", RegexOption.IGNORE_CASE)
+        private val mediaOmittedRegex = Regex("^\\s*<Media omitted>\\s*$", RegexOption.IGNORE_CASE)
+        private val mediaFileAttachedRegex = Regex(
+            "(?:IMG|VID|PTT|AUD|STK)-\\d{8}-WA\\d+\\.[a-z0-9]+\\s*\\(file attached\\)",
+            RegexOption.IGNORE_CASE
+        )
+        private val genericFileAttachedSuffixRegex = Regex("\\s*\\(file attached\\)", RegexOption.IGNORE_CASE)
         private val listPrefixRegex = Regex("^\\s*(?:\\d+[.)]|[-•*])\\s+")
         private val urlRegex = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
         private val academicUrlRegex = Regex(
@@ -733,7 +880,12 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
         )
 
         private val cancellationRegex = Regex(
-            "\\b(?:cancelled|canceled|no\\s+class|class\\s+(?:is\\s+)?off|lab\\s+(?:is\\s+)?off|postponed\\s+indefinitely|will\\s+not\\s+be\\s+held|won't\\s+be\\s+held|stand\\s+cancelled)\\b",
+            "\\b(?:cancelled|canceled|no\\s+class|class\\s+(?:(?:is|will\\s+be|would\\s+be|would\\s+b|hai|hogi)\\s+)?off|class\\s+(?:nahi|nhi)\\s+ho\\s*gi|lab\\s+(?:(?:is|will\\s+be|would\\s+be|would\\s+b)\\s+)?off|lecture\\s+(?:is\\s+)?off|postponed\\s+indefinitely|will\\s+not\\s+be\\s+held|won't\\s+be\\s+held|stand\\s+cancelled)\\b",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val informationalNoticeOverrideRegex = Regex(
+            "\\b(?:mid[-\\s]?term\\s+syllabus|final(?:\\s+term)?\\s+syllabus|paper\\s+pattern|assignment/quiz\\s+observation|topics\\s+that\\s+we\\s+covered)\\b",
             RegexOption.IGNORE_CASE
         )
 
@@ -755,7 +907,7 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             RegexOption.IGNORE_CASE
         )
         private val projectNounRegex = Regex(
-            "\\b(?:semester\\s+project|term\\s+project|fyp|project\\s+proposal|project\\s+submission|project\\s+milestone|project\\s+report)\\b",
+            "\\b(?:semester\\s+project|term\\s+project|fyp|proj(?:ect)?\\s+proposal|proj(?:ect)?\\s+submission|proj(?:ect)?\\s+milestone|proj(?:ect)?\\s+report)\\b",
             RegexOption.IGNORE_CASE
         )
         private val assignmentNounRegex = Regex(
@@ -815,6 +967,14 @@ class LocalRuleBasedAcademicExtractor : AcademicExtractionEngine {
             RegexOption.IGNORE_CASE
         )
         private val twentyFourHourTimeRegex = Regex("\\b([01]?\\d|2[0-3]):([0-5]\\d)\\b")
+        private val dotClockTimeRegex = Regex(
+            "\\b(?:at|by|till|until|before)\\s+(\\d{1,2})\\.([0-5]\\d)(?:\\s*(am|pm))?(?:\\s*(sharp))?\\b",
+            RegexOption.IGNORE_CASE
+        )
+        private val immediateStartRegex = Regex(
+            "\\b(?:will\\s+start|starts?|starting|begins?|sharp)\\b",
+            RegexOption.IGNORE_CASE
+        )
         private val clearEndOfDayMidnightContextRegex = Regex(
             "\\b(?:tonight|night|end\\s+of(?:\\s+the)?\\s+day|end\\s+of)\\b",
             RegexOption.IGNORE_CASE
