@@ -85,8 +85,10 @@ class WhatsAppStage2SimulationMilestoneBTest {
         assertEquals(1.0, agg.recall!!, 0.0001)
         assertEquals(1.0, agg.f1Score!!, 0.0001)
         assertEquals(1.0, agg.categoryAccuracy.rate!!, 0.0001)
+        assertEquals(1.0, agg.actionabilityAccuracy.rate!!, 0.0001)
         assertEquals(1.0, agg.dueDateAccuracy.rate!!, 0.0001)
         assertEquals(1.0, agg.explicitDueTimeAccuracy.rate!!, 0.0001)
+        assertEquals(1.0, agg.missingDueTimeAccuracy.rate!!, 0.0001)
         assertEquals(1.0, agg.reviewStateAccuracy.rate!!, 0.0001)
         assertTrue(agg.duplicateDetectionPassed)
         assertTrue(agg.followUpLinkingPassed)
@@ -115,8 +117,10 @@ class WhatsAppStage2SimulationMilestoneBTest {
         assertNull(emptyOut.metrics.recall)
         assertNull(emptyOut.metrics.f1Score)
         assertNull(emptyOut.metrics.categoryAccuracy.rate)
+        assertNull(emptyOut.metrics.actionabilityAccuracy.rate)
         assertNull(emptyOut.metrics.dueDateAccuracy.rate)
         assertNull(emptyOut.metrics.explicitDueTimeAccuracy.rate)
+        assertNull(emptyOut.metrics.missingDueTimeAccuracy.rate)
         assertNull(emptyOut.metrics.reviewStateAccuracy.rate)
 
         // Mixed TP=2, FP=1 (unexpected), FN=1 (missed) -> P=2/3, R=2/3, F1=2/3
@@ -208,7 +212,8 @@ class WhatsAppStage2SimulationMilestoneBTest {
         assertEquals(1, out.metrics.categoryMismatchCount)
         assertEquals(1, out.metrics.missedItemCount)
         assertEquals(0.0, out.metrics.dueDateAccuracy.rate!!, 0.0001)
-        assertEquals(0.0, out.metrics.explicitDueTimeAccuracy.rate!!, 0.0001)
+        assertNull(out.metrics.explicitDueTimeAccuracy.rate)
+        assertEquals(0.0, out.metrics.missingDueTimeAccuracy.rate!!, 0.0001)
         assertEquals(0.0, out.metrics.reviewStateAccuracy.rate!!, 0.0001)
         assertTrue(out.mismatches.all { it.explanation.isNotBlank() })
     }
@@ -309,8 +314,10 @@ class WhatsAppStage2SimulationMilestoneBTest {
         assertTrue(agg.has("recall"))
         assertTrue(agg.has("f1Score"))
         assertTrue(agg.has("categoryAccuracy"))
+        assertTrue(agg.has("actionabilityAccuracy"))
         assertTrue(agg.has("dueDateAccuracy"))
         assertTrue(agg.has("explicitDueTimeAccuracy"))
+        assertTrue(agg.has("missingDueTimeAccuracy"))
         assertTrue(agg.has("reviewStateAccuracy"))
 
         val scenarios = root.getJSONArray("scenarios")
@@ -374,6 +381,82 @@ class WhatsAppStage2SimulationMilestoneBTest {
         assertEquals(prodAcademicBefore, app.database.academicItemDao().observeAll().first())
         assertEquals(prodDryRunBefore, app.whitelistDryRunStorage.snapshot().totalEvaluated)
         assertEquals(TestResultState.PASSED, app.checklistStorage.loadStates(listOf(2))[2])
+    }
+
+    @Test
+    fun ambiguousGreedyMatchingAndSeparatedAccuracies() {
+        val scenario = SimulationScenario(
+            id = "greedy_and_separated",
+            title = "Greedy & Separated",
+            description = "Tests separated category/actionability and explicit/missing time accuracies plus ambiguous overlapping titles",
+            anchorTimestampMs = SimulationDatasets.DEFAULT_ANCHOR_MS,
+            selectedGroups = listOf("CS-101"),
+            steps = emptyList(),
+            expectedItems = listOf(
+                // Both expectations share the broad substring "Assignment" and must be disambiguated by structured date/time fields
+                ExpectedAcademicItemAssertion(
+                    id = "g1_explicit_time",
+                    titleContains = "Assignment",
+                    expectedType = AcademicItemType.ASSIGNMENT,
+                    expectedActionable = true,
+                    checkDueDate = true,
+                    expectedDueDateLocal = "2026-12-18",
+                    expectedDueTimeLocal = "23:59",
+                    expectedDueDateKind = DueDateKind.DATE_AND_TIME
+                ),
+                ExpectedAcademicItemAssertion(
+                    id = "g2_missing_time",
+                    titleContains = "Assignment",
+                    expectedType = AcademicItemType.QUIZ,
+                    expectedActionable = true,
+                    checkDueDate = true,
+                    expectedDueDateLocal = "2026-12-20",
+                    expectedDueTimeLocal = null,
+                    expectedDueDateKind = DueDateKind.DATE_ONLY
+                )
+            )
+        )
+
+        // Actual 1 matches g1 cleanly; Actual 2 matches g2 by date but has wrong category (ASSIGNMENT vs QUIZ) while keeping actionability=true, and fabricates time "10:00"
+        val actuals = listOf(
+            fakeSnapshot(
+                id = 100L,
+                title = "Assignment B",
+                type = AcademicItemType.ASSIGNMENT,
+                actionable = true,
+                dueDateLocal = "2026-12-20",
+                dueTimeLocal = "10:00",
+                dueDateKind = DueDateKind.DATE_AND_TIME
+            ),
+            fakeSnapshot(
+                id = 101L,
+                title = "Assignment A",
+                type = AcademicItemType.ASSIGNMENT,
+                actionable = true,
+                dueDateLocal = "2026-12-18",
+                dueTimeLocal = "23:59",
+                dueDateKind = DueDateKind.DATE_AND_TIME
+            )
+        )
+
+        val out = SimulationValidationEvaluator.evaluate(scenario, actuals, 2, 2)
+        // Greedy structured scoring matches g1 -> id 101 (score +4+2+2+1+1=10) and g2 -> id 100
+        val g1Cmp = out.itemComparisons.first { it.expectedId == "g1_explicit_time" }
+        val g2Cmp = out.itemComparisons.first { it.expectedId == "g2_missing_time" }
+        assertEquals(101L, g1Cmp.actualItemId)
+        assertEquals(100L, g2Cmp.actualItemId)
+
+        // Category accuracy = 1/2 (0.5) while actionability accuracy = 2/2 (1.0)
+        assertEquals(1, out.metrics.categoryAccuracy.matched)
+        assertEquals(2, out.metrics.categoryAccuracy.total)
+        assertEquals(2, out.metrics.actionabilityAccuracy.matched)
+        assertEquals(2, out.metrics.actionabilityAccuracy.total)
+
+        // Explicit due-time accuracy = 1/1 (1.0) while missing due-time accuracy = 0/1 (0.0 due to fabricated "10:00")
+        assertEquals(1, out.metrics.explicitDueTimeAccuracy.matched)
+        assertEquals(1, out.metrics.explicitDueTimeAccuracy.total)
+        assertEquals(0, out.metrics.missingDueTimeAccuracy.matched)
+        assertEquals(1, out.metrics.missingDueTimeAccuracy.total)
     }
 
     private fun fakeSnapshot(

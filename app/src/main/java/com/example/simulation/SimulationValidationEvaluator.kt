@@ -82,10 +82,13 @@ object SimulationValidationEvaluator {
         var unexpectedItemCount = 0
 
         var categoryMatchedTotal = 0
+        var actionabilityMatchedTotal = 0
         var dueDateCheckedTotal = 0
         var dueDateMatchedTotal = 0
-        var dueTimeCheckedTotal = 0
-        var dueTimeMatchedTotal = 0
+        var explicitDueTimeCheckedTotal = 0
+        var explicitDueTimeMatchedTotal = 0
+        var missingDueTimeCheckedTotal = 0
+        var missingDueTimeMatchedTotal = 0
         var reviewCheckedTotal = 0
         var reviewMatchedTotal = 0
 
@@ -164,9 +167,10 @@ object SimulationValidationEvaluator {
                     )
                 )
             }
+            if (typeOk) categoryMatchedTotal++
+            if (actionableOk) actionabilityMatchedTotal++
             if (typeOk && actionableOk) {
                 truePositives++
-                categoryMatchedTotal++
             } else {
                 categoryMismatchCount++
                 falsePositives++
@@ -191,12 +195,11 @@ object SimulationValidationEvaluator {
                 )
             }
 
-            // Date & explicit time checks (strict: null expected never allows fabricated prediction)
+            // Date & explicit/missing time checks (strict: null expected never allows fabricated prediction)
             var dueDateOk: Boolean? = null
             var dueTimeOk: Boolean? = null
             if (expected.checkDueDate) {
                 dueDateCheckedTotal++
-                dueTimeCheckedTotal++
                 val dateMatches = item.dueDateLocal == expected.expectedDueDateLocal &&
                     (expected.expectedDueDateKind == null || item.dueDateKind == expected.expectedDueDateKind.name)
                 val timeMatches = item.dueTimeLocal == expected.expectedDueTimeLocal
@@ -222,9 +225,15 @@ object SimulationValidationEvaluator {
                     )
                 }
 
-                if (timeMatches) {
-                    dueTimeMatchedTotal++
+                if (expected.expectedDueTimeLocal != null) {
+                    explicitDueTimeCheckedTotal++
+                    if (timeMatches) explicitDueTimeMatchedTotal++
                 } else {
+                    missingDueTimeCheckedTotal++
+                    if (timeMatches) missingDueTimeMatchedTotal++
+                }
+
+                if (!timeMatches) {
                     if (SourceRelationType.DEADLINE_UPDATE in expected.expectedSourceRelations) {
                         deadlineAndCancellationPassed = false
                     }
@@ -235,7 +244,7 @@ object SimulationValidationEvaluator {
                             actualItemId = item.id,
                             expectedValue = expected.expectedDueTimeLocal ?: "null",
                             actualValue = item.dueTimeLocal ?: "null",
-                            explanation = "Item '${expected.id}' explicit due time mismatch: expected ${expected.expectedDueTimeLocal} but got ${item.dueTimeLocal}."
+                            explanation = "Item '${expected.id}' due time mismatch: expected ${expected.expectedDueTimeLocal} but got ${item.dueTimeLocal}."
                         )
                     )
                 }
@@ -468,8 +477,10 @@ object SimulationValidationEvaluator {
             missedItemCount = missedItemCount,
             unexpectedItemCount = unexpectedItemCount,
             categoryAccuracy = RatioMetric(categoryMatchedTotal, matchedCount),
+            actionabilityAccuracy = RatioMetric(actionabilityMatchedTotal, matchedCount),
             dueDateAccuracy = RatioMetric(dueDateMatchedTotal, dueDateCheckedTotal),
-            explicitDueTimeAccuracy = RatioMetric(dueTimeMatchedTotal, dueTimeCheckedTotal),
+            explicitDueTimeAccuracy = RatioMetric(explicitDueTimeMatchedTotal, explicitDueTimeCheckedTotal),
+            missingDueTimeAccuracy = RatioMetric(missingDueTimeMatchedTotal, missingDueTimeCheckedTotal),
             reviewStateAccuracy = RatioMetric(reviewMatchedTotal, reviewCheckedTotal),
             duplicateDetectionPassed = duplicateDetectionPassed,
             followUpLinkingPassed = followUpLinkingPassed,
@@ -496,8 +507,10 @@ object SimulationValidationEvaluator {
                 missedItemCount = 0,
                 unexpectedItemCount = 0,
                 categoryAccuracy = RatioMetric(0, 0),
+                actionabilityAccuracy = RatioMetric(0, 0),
                 dueDateAccuracy = RatioMetric(0, 0),
                 explicitDueTimeAccuracy = RatioMetric(0, 0),
+                missingDueTimeAccuracy = RatioMetric(0, 0),
                 reviewStateAccuracy = RatioMetric(0, 0),
                 duplicateDetectionPassed = true,
                 followUpLinkingPassed = true,
@@ -518,6 +531,10 @@ object SimulationValidationEvaluator {
                 matched = reports.sumOf { it.metrics.categoryAccuracy.matched },
                 total = reports.sumOf { it.metrics.categoryAccuracy.total }
             ),
+            actionabilityAccuracy = RatioMetric(
+                matched = reports.sumOf { it.metrics.actionabilityAccuracy.matched },
+                total = reports.sumOf { it.metrics.actionabilityAccuracy.total }
+            ),
             dueDateAccuracy = RatioMetric(
                 matched = reports.sumOf { it.metrics.dueDateAccuracy.matched },
                 total = reports.sumOf { it.metrics.dueDateAccuracy.total }
@@ -525,6 +542,10 @@ object SimulationValidationEvaluator {
             explicitDueTimeAccuracy = RatioMetric(
                 matched = reports.sumOf { it.metrics.explicitDueTimeAccuracy.matched },
                 total = reports.sumOf { it.metrics.explicitDueTimeAccuracy.total }
+            ),
+            missingDueTimeAccuracy = RatioMetric(
+                matched = reports.sumOf { it.metrics.missingDueTimeAccuracy.matched },
+                total = reports.sumOf { it.metrics.missingDueTimeAccuracy.total }
             ),
             reviewStateAccuracy = RatioMetric(
                 matched = reports.sumOf { it.metrics.reviewStateAccuracy.matched },

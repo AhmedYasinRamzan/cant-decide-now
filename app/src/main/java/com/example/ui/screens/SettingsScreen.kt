@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
@@ -88,16 +89,20 @@ fun SettingsScreen(
     hasCapturedData: Boolean,
     discoveredGroupCount: Int = 0,
     selectedGroupCount: Int = 0,
+    academicItemCount: Int = 0,
     onOpenGroupManagement: () -> Unit = {},
     onOpenNotificationSettings: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onRequestRebind: () -> Unit,
     onOpenDeveloperDiagnostics: () -> Unit,
+    onOpenSimulationLab: () -> Unit = {},
     onOpenTestingChecklist: () -> Unit,
     onClearAll: () -> Unit,
+    onClearAllAcademicData: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showClearConfirm by remember { mutableStateOf(false) }
+    var showClearAcademicConfirm by remember { mutableStateOf(false) }
     var showOxygenGuide by remember { mutableStateOf(false) }
     val passedCount = checklist.count { it.state == TestResultState.PASSED }
 
@@ -175,6 +180,87 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .height(48.dp)
                         .testTag("cancel_clear_all_button")
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+            }
+        }
+    }
+
+    if (showClearAcademicConfirm) {
+        ModalBottomSheet(
+            onDismissRequest = { showClearAcademicConfirm = false },
+            containerColor = FigmaSurface,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp)
+                    .padding(bottom = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(15.dp),
+                    color = RoseContainer,
+                    modifier = Modifier.size(47.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.DeleteSweep,
+                            contentDescription = null,
+                            tint = FigmaRed,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = "Clear all academic data?",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = FigmaBrown,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "This permanently deletes all extracted and manual academic tasks, notices, and linked source records. This cannot be undone.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FigmaMuted,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Button(
+                    onClick = {
+                        showClearAcademicConfirm = false
+                        onClearAllAcademicData()
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = FigmaRed,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("confirm_clear_academic_button")
+                ) {
+                    Text(
+                        text = "Delete all academic data",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+                Button(
+                    onClick = { showClearAcademicConfirm = false },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = FigmaSoft,
+                        contentColor = FigmaBrown
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.action_cancel),
@@ -387,6 +473,18 @@ fun SettingsScreen(
                         onClick = onOpenDeveloperDiagnostics,
                         testTag = "settings_developer_diagnostics_card"
                     )
+                    if (BuildConfig.DEBUG) {
+                        HorizontalDivider(thickness = 1.dp, color = FigmaLine)
+                        FigmaSettingsRow(
+                            icon = Icons.Filled.Science,
+                            title = "Simulation Lab",
+                            detail = "Isolated sandbox scenarios, WhatsApp .txt import & JSON export",
+                            badgeLabel = "Sandbox",
+                            badgeTone = PillTone.ORANGE,
+                            onClick = onOpenSimulationLab,
+                            testTag = "settings_simulation_lab_card"
+                        )
+                    }
                     HorizontalDivider(thickness = 1.dp, color = FigmaLine)
                     FigmaSettingsRow(
                         icon = Icons.AutoMirrored.Outlined.FactCheck,
@@ -425,12 +523,22 @@ fun SettingsScreen(
                     HorizontalDivider(thickness = 1.dp, color = FigmaLine)
                     FigmaSettingsRow(
                         icon = Icons.Filled.DeleteSweep,
-                        title = "Clear captured data",
-                        detail = "Remove stored messages, logs and counters",
+                        title = "Clear captured WhatsApp data",
+                        detail = "Remove captured messages & logs (keeps academic tasks & source traceability)",
                         danger = true,
                         enabled = hasCapturedData,
                         onClick = { showClearConfirm = true },
                         testTag = "clear_all_button"
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = FigmaLine)
+                    FigmaSettingsRow(
+                        icon = Icons.Filled.DeleteSweep,
+                        title = "Clear all academic data",
+                        detail = "Permanently delete all $academicItemCount academic items & linked sources",
+                        danger = true,
+                        enabled = academicItemCount > 0,
+                        onClick = { showClearAcademicConfirm = true },
+                        testTag = "clear_all_academic_button"
                     )
                 }
             }

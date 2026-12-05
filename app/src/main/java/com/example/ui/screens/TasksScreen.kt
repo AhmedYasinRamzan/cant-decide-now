@@ -4,9 +4,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,19 +21,32 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Announcement
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CoPresent
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,16 +57,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.model.AcademicCategory
-import com.example.data.model.AcademicTaskItem
+import com.example.data.local.AcademicItemEntity
+import com.example.data.model.AcademicItemStatus
+import com.example.data.model.AcademicItemType
+import com.example.data.model.AcademicPriority
 import com.example.ui.components.FigmaPageHeader
+import com.example.ui.components.PillTone
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.StatusPill
 import com.example.ui.theme.AppSpacing
 import com.example.ui.theme.FigmaBrown
 import com.example.ui.theme.FigmaGreen
@@ -62,27 +83,106 @@ import com.example.ui.theme.FigmaRed
 import com.example.ui.theme.FigmaSegmentedTrack
 import com.example.ui.theme.FigmaSoft
 import com.example.ui.theme.FigmaSurface
+import com.example.ui.theme.GoldContainer
 import com.example.ui.theme.RoseContainer
 import com.example.ui.theme.StatusActiveContainer
-import com.example.ui.util.DateTimeFormatterUtil
+import java.time.LocalDate
+import java.time.LocalTime
 
-private enum class TaskTabFilter {
-    UPCOMING,
-    COMPLETED
+private enum class TaskTabFilter(val label: String, val tag: String) {
+    UPCOMING("Upcoming", "tasks_tab_upcoming"),
+    OVERDUE("Overdue", "tasks_tab_overdue"),
+    REVIEW("Review", "tasks_tab_review"),
+    COMPLETED("Completed", "tasks_tab_completed"),
+    INFO("Info", "tasks_tab_info")
 }
+
+private val actionableTypes = listOf(
+    AcademicItemType.ASSIGNMENT,
+    AcademicItemType.QUIZ,
+    AcademicItemType.EXAM,
+    AcademicItemType.PRESENTATION,
+    AcademicItemType.PROJECT
+)
 
 @Composable
 fun TasksScreen(
-    tasks: List<AcademicTaskItem>,
+    academicItems: List<AcademicItemEntity>,
     onToggleCompleted: (Long) -> Unit,
-    onOpenTaskMessage: (Long) -> Unit,
+    onOpenAcademicItem: (Long) -> Unit,
+    onCreateManualTask: (
+        title: String,
+        itemType: AcademicItemType,
+        courseOrGroupName: String,
+        details: String?,
+        dueDateLocal: String?,
+        dueTimeLocal: String?,
+        priority: AcademicPriority
+    ) -> Unit = { _, _, _, _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableStateOf(TaskTabFilter.UPCOMING) }
+    var selectedTypeFilter by remember { mutableStateOf<AcademicItemType?>(null) }
+    var showAddDialog by remember { mutableStateOf(false) }
 
-    val upcomingTasks = remember(tasks) { tasks.filter { !it.isCompleted } }
-    val completedTasks = remember(tasks) { tasks.filter { it.isCompleted } }
-    val visibleTasks = if (selectedTab == TaskTabFilter.UPCOMING) upcomingTasks else completedTasks
+    val todayIso = remember { LocalDate.now().toString() }
+
+    val overdueItems = remember(academicItems, todayIso) {
+        academicItems.filter { item ->
+            item.isActionableTask &&
+                item.statusEnum() == AcademicItemStatus.ACTIVE &&
+                !item.dueDateLocal.isNullOrBlank() &&
+                item.dueDateLocal < todayIso
+        }
+    }
+    val upcomingItems = remember(academicItems, todayIso) {
+        academicItems.filter { item ->
+            item.isActionableTask &&
+                item.statusEnum() == AcademicItemStatus.ACTIVE &&
+                (item.dueDateLocal.isNullOrBlank() || item.dueDateLocal >= todayIso)
+        }
+    }
+    val reviewItems = remember(academicItems) {
+        academicItems.filter { item ->
+            item.needsReview && item.statusEnum() != AcademicItemStatus.DISMISSED
+        }
+    }
+    val completedItems = remember(academicItems) {
+        academicItems.filter { item ->
+            item.statusEnum() == AcademicItemStatus.COMPLETED
+        }
+    }
+    val infoItems = remember(academicItems) {
+        academicItems.filter { item ->
+            !item.isActionableTask || item.statusEnum() == AcademicItemStatus.CANCELLED
+        }
+    }
+
+    val tabItems = when (selectedTab) {
+        TaskTabFilter.UPCOMING -> upcomingItems
+        TaskTabFilter.OVERDUE -> overdueItems
+        TaskTabFilter.REVIEW -> reviewItems
+        TaskTabFilter.COMPLETED -> completedItems
+        TaskTabFilter.INFO -> infoItems
+    }
+
+    val visibleItems = remember(tabItems, selectedTypeFilter, selectedTab) {
+        if (selectedTypeFilter == null || selectedTab == TaskTabFilter.INFO) {
+            tabItems
+        } else {
+            tabItems.filter { it.itemTypeEnum() == selectedTypeFilter }
+        }
+    }
+
+    if (showAddDialog) {
+        CreateManualTaskDialog(
+            onDismiss = { showAddDialog = false },
+            onCreate = { title, type, course, details, date, time, priority ->
+                onCreateManualTask(title, type, course, details, date, time, priority)
+                showAddDialog = false
+            }
+        )
+    }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -98,8 +198,34 @@ fun TasksScreen(
         ) {
             item(key = "tasks_header") {
                 FigmaPageHeader(
-                    eyebrow = "${upcomingTasks.size} responsibilities detected",
-                    title = "Academic tasks"
+                    eyebrow = "${upcomingItems.size} upcoming · ${overdueItems.size} overdue · ${reviewItems.size} to review",
+                    title = "Academic tasks",
+                    trailingContent = {
+                        Surface(
+                            onClick = { showAddDialog = true },
+                            shape = RoundedCornerShape(12.dp),
+                            color = FigmaRed,
+                            modifier = Modifier.testTag("tasks_add_manual_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Add,
+                                    contentDescription = "Add task",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Add",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
                 )
             }
 
@@ -112,34 +238,60 @@ fun TasksScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(3.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        TaskSegmentButton(
-                            label = "Upcoming",
-                            count = upcomingTasks.size,
-                            selected = selectedTab == TaskTabFilter.UPCOMING,
-                            onClick = { selectedTab = TaskTabFilter.UPCOMING },
-                            testTag = "tasks_tab_upcoming",
-                            modifier = Modifier.weight(1f)
+                        val counts = mapOf(
+                            TaskTabFilter.UPCOMING to upcomingItems.size,
+                            TaskTabFilter.OVERDUE to overdueItems.size,
+                            TaskTabFilter.REVIEW to reviewItems.size,
+                            TaskTabFilter.COMPLETED to completedItems.size,
+                            TaskTabFilter.INFO to infoItems.size
                         )
-                        TaskSegmentButton(
-                            label = "Completed",
-                            count = completedTasks.size,
-                            selected = selectedTab == TaskTabFilter.COMPLETED,
-                            onClick = { selectedTab = TaskTabFilter.COMPLETED },
-                            testTag = "tasks_tab_completed",
-                            modifier = Modifier.weight(1f)
-                        )
+                        TaskTabFilter.entries.forEach { tab ->
+                            TaskSegmentButton(
+                                label = tab.label,
+                                count = counts[tab] ?: 0,
+                                selected = selectedTab == tab,
+                                onClick = { selectedTab = tab },
+                                testTag = tab.tag
+                            )
+                        }
                     }
                 }
             }
 
-            if (selectedTab == TaskTabFilter.UPCOMING && upcomingTasks.isNotEmpty()) {
-                val topUrgent = upcomingTasks.firstOrNull { it.isUrgent } ?: upcomingTasks.first()
-                item(key = "deadline_callout") {
+            if (selectedTab != TaskTabFilter.INFO) {
+                item(key = "tasks_category_chips") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilterChip(
+                            selected = selectedTypeFilter == null,
+                            onClick = { selectedTypeFilter = null },
+                            label = { Text("All", fontSize = 11.sp) }
+                        )
+                        actionableTypes.forEach { type ->
+                            FilterChip(
+                                selected = selectedTypeFilter == type,
+                                onClick = {
+                                    selectedTypeFilter = if (selectedTypeFilter == type) null else type
+                                },
+                                label = { Text(type.pluralLabel, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (selectedTab == TaskTabFilter.UPCOMING && overdueItems.isNotEmpty()) {
+                item(key = "overdue_callout") {
                     Surface(
-                        onClick = { onOpenTaskMessage(topUrgent.notificationId) },
+                        onClick = { selectedTab = TaskTabFilter.OVERDUE },
                         shape = RoundedCornerShape(15.dp),
                         color = Color(0x12A32100),
                         border = BorderStroke(1.dp, Color(0x1AA32100)),
@@ -157,19 +309,17 @@ fun TasksScreen(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "Latest detected notice",
+                                    text = "Attention needed",
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     color = FigmaRed.copy(alpha = 0.78f)
                                 )
                                 Text(
-                                    text = "${topUrgent.category.singularLabel} · ${topUrgent.courseOrGroup}",
+                                    text = "${overdueItems.size} overdue task(s) — tap to review",
                                     style = MaterialTheme.typography.titleSmall.copy(
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = FigmaRed,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    color = FigmaRed
                                 )
                             }
                             Icon(
@@ -185,20 +335,22 @@ fun TasksScreen(
 
             item(key = "tasks_section_header") {
                 SectionHeader(
-                    title = if (selectedTab == TaskTabFilter.UPCOMING) {
-                        "Detected from groups"
-                    } else {
-                        "Finished"
+                    title = when (selectedTab) {
+                        TaskTabFilter.UPCOMING -> "Upcoming tasks"
+                        TaskTabFilter.OVERDUE -> "Overdue tasks"
+                        TaskTabFilter.REVIEW -> "Needs manual review"
+                        TaskTabFilter.COMPLETED -> "Completed tasks"
+                        TaskTabFilter.INFO -> "Academic announcements & updates"
                     }
                 )
             }
 
-            if (visibleTasks.isEmpty()) {
+            if (visibleItems.isEmpty()) {
                 item(key = "tasks_empty") {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 44.dp, horizontal = AppSpacing.md),
+                            .padding(vertical = 40.dp, horizontal = AppSpacing.md),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -217,19 +369,23 @@ fun TasksScreen(
                             }
                         }
                         Text(
-                            text = if (selectedTab == TaskTabFilter.COMPLETED) {
-                                "Nothing completed yet"
-                            } else {
-                                "No academic tasks detected yet"
+                            text = when (selectedTab) {
+                                TaskTabFilter.COMPLETED -> "Nothing completed yet"
+                                TaskTabFilter.OVERDUE -> "No overdue tasks"
+                                TaskTabFilter.REVIEW -> "Nothing waiting for review"
+                                TaskTabFilter.INFO -> "No academic notices yet"
+                                TaskTabFilter.UPCOMING -> "No upcoming academic tasks"
                             },
                             style = MaterialTheme.typography.titleMedium,
                             color = FigmaBrown
                         )
                         Text(
-                            text = if (selectedTab == TaskTabFilter.COMPLETED) {
-                                "Completed assignments, quizzes, and exam notices will appear here."
-                            } else {
-                                "Assignment, quiz, exam, and presentation notices captured from WhatsApp groups appear here automatically."
+                            text = when (selectedTab) {
+                                TaskTabFilter.COMPLETED -> "Tasks you check off will appear here."
+                                TaskTabFilter.OVERDUE -> "You're caught up on past deadlines."
+                                TaskTabFilter.REVIEW -> "Items with ambiguous dates, truncated sources, or follow-up updates appear here."
+                                TaskTabFilter.INFO -> "Announcements, resources, cancellations, and deadline changes appear here."
+                                TaskTabFilter.UPCOMING -> "Assignments, quizzes, exams, presentations, and projects extracted from selected WhatsApp groups appear here automatically — or tap + Add."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = FigmaMuted
@@ -237,11 +393,14 @@ fun TasksScreen(
                     }
                 }
             } else {
-                items(items = visibleTasks, key = { it.notificationId }) { task ->
-                    AcademicTaskCard(
-                        task = task,
-                        onToggle = { onToggleCompleted(task.notificationId) },
-                        onOpenMessage = { onOpenTaskMessage(task.notificationId) }
+                items(items = visibleItems, key = { it.id }) { item ->
+                    PersistedAcademicItemCard(
+                        item = item,
+                        isOverdue = !item.dueDateLocal.isNullOrBlank() &&
+                            item.dueDateLocal < todayIso &&
+                            item.statusEnum() == AcademicItemStatus.ACTIVE,
+                        onToggle = { onToggleCompleted(item.id) },
+                        onOpenDetail = { onOpenAcademicItem(item.id) }
                     )
                 }
             }
@@ -273,7 +432,7 @@ private fun TaskSegmentButton(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 8.dp)
+            modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp)
         ) {
             Text(
                 text = "$label  $count",
@@ -289,28 +448,42 @@ private fun TaskSegmentButton(
 }
 
 @Composable
-private fun AcademicTaskCard(
-    task: AcademicTaskItem,
+internal fun PersistedAcademicItemCard(
+    item: AcademicItemEntity,
+    isOverdue: Boolean,
     onToggle: () -> Unit,
-    onOpenMessage: () -> Unit
+    onOpenDetail: () -> Unit
 ) {
-    val categoryIcon = when (task.category) {
-        AcademicCategory.ASSIGNMENT -> Icons.AutoMirrored.Outlined.Assignment
-        AcademicCategory.QUIZ -> Icons.AutoMirrored.Outlined.HelpOutline
-        AcademicCategory.EXAM -> Icons.Outlined.School
-        AcademicCategory.PRESENTATION -> Icons.Outlined.CoPresent
-        AcademicCategory.OTHER -> Icons.AutoMirrored.Outlined.Assignment
+    val itemType = item.itemTypeEnum()
+    val status = item.statusEnum()
+    val priority = item.priorityEnum()
+    val isCompleted = status == AcademicItemStatus.COMPLETED
+    val isCancelled = status == AcademicItemStatus.CANCELLED
+
+    val categoryIcon: ImageVector = when (itemType) {
+        AcademicItemType.ASSIGNMENT -> Icons.AutoMirrored.Outlined.Assignment
+        AcademicItemType.QUIZ -> Icons.AutoMirrored.Outlined.HelpOutline
+        AcademicItemType.EXAM -> Icons.Outlined.School
+        AcademicItemType.PRESENTATION -> Icons.Outlined.CoPresent
+        AcademicItemType.PROJECT -> Icons.Outlined.Folder
+        AcademicItemType.ANNOUNCEMENT -> Icons.AutoMirrored.Outlined.Announcement
+        AcademicItemType.RESOURCE -> Icons.Outlined.Link
+        AcademicItemType.CANCELLATION -> Icons.Outlined.Cancel
+        AcademicItemType.DEADLINE_CHANGE -> Icons.Outlined.Schedule
     }
 
     Surface(
-        onClick = onOpenMessage,
+        onClick = onOpenDetail,
         shape = RoundedCornerShape(17.dp),
         color = FigmaSurface,
-        border = BorderStroke(1.dp, FigmaLine),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isOverdue) FigmaRed.copy(alpha = 0.45f) else FigmaLine
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (task.isCompleted) 0.65f else 1f)
-            .testTag("task_card_${task.notificationId}")
+            .alpha(if (isCompleted || isCancelled) 0.68f else 1f)
+            .testTag("academic_card_${item.id}")
     ) {
         Row(
             modifier = Modifier
@@ -319,35 +492,37 @@ private fun AcademicTaskCard(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clickable(onClick = onToggle)
-                    .testTag("task_toggle_${task.notificationId}"),
-                contentAlignment = Alignment.TopCenter
-            ) {
+            if (item.isActionableTask && !isCancelled) {
                 Box(
                     modifier = Modifier
-                        .padding(top = 2.dp)
-                        .size(22.dp)
-                        .background(
-                            color = if (task.isCompleted) FigmaGreen else Color.Transparent,
-                            shape = RoundedCornerShape(7.dp)
-                        )
-                        .border(
-                            width = 1.5.dp,
-                            color = if (task.isCompleted) FigmaGreen else Color(0xFFC6BEB4),
-                            shape = RoundedCornerShape(7.dp)
-                        ),
-                    contentAlignment = Alignment.Center
+                        .minimumInteractiveComponentSize()
+                        .clickable(onClick = onToggle)
+                        .testTag("academic_toggle_${item.id}"),
+                    contentAlignment = Alignment.TopCenter
                 ) {
-                    if (task.isCompleted) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = "Completed",
-                            tint = Color.White,
-                            modifier = Modifier.size(14.dp)
-                        )
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(22.dp)
+                            .background(
+                                color = if (isCompleted) FigmaGreen else Color.Transparent,
+                                shape = RoundedCornerShape(7.dp)
+                            )
+                            .border(
+                                width = 1.5.dp,
+                                color = if (isCompleted) FigmaGreen else Color(0xFFC6BEB4),
+                                shape = RoundedCornerShape(7.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isCompleted) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = "Completed",
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -368,41 +543,36 @@ private fun AcademicTaskCard(
                         Icon(
                             imageVector = categoryIcon,
                             contentDescription = null,
-                            tint = FigmaRed,
+                            tint = if (item.isActionableTask) FigmaRed else FigmaBrown,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
-                            text = task.category.singularLabel,
+                            text = itemType.singularLabel,
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = FigmaRed
+                            color = if (item.isActionableTask) FigmaRed else FigmaBrown
                         )
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (task.priorityLabel == "High") RoseContainer else FigmaSoft
-                    ) {
-                        Text(
-                            text = task.priorityLabel,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = if (task.priorityLabel == "High") FigmaRed else FigmaMuted,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (isCancelled) {
+                            StatusPill(label = "Cancelled", tone = PillTone.RED)
+                        } else if (item.needsReview) {
+                            StatusPill(label = "Review", tone = PillTone.ORANGE)
+                        } else if (priority == AcademicPriority.HIGH) {
+                            StatusPill(label = "High", tone = PillTone.RED)
+                        }
                     }
                 }
 
                 Text(
-                    text = task.title,
+                    text = item.title,
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
+                        textDecoration = if (isCompleted || isCancelled) TextDecoration.LineThrough else TextDecoration.None
                     ),
                     color = FigmaBrown,
                     maxLines = 2,
@@ -410,7 +580,7 @@ private fun AcademicTaskCard(
                 )
 
                 Text(
-                    text = "${task.courseOrGroup} · ${task.senderName}",
+                    text = item.courseOrGroupName,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                     color = FigmaMuted,
                     maxLines = 1,
@@ -418,23 +588,176 @@ private fun AcademicTaskCard(
                 )
 
                 Row(
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.AccessTime,
                         contentDescription = null,
-                        tint = if (task.isUrgent) FigmaRed else FigmaOrangeText,
+                        tint = if (isOverdue) FigmaRed else FigmaOrangeText,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = DateTimeFormatterUtil.formatShort(task.timestamp),
+                        text = formatDueDisplay(item),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        color = if (task.isUrgent) FigmaRed else FigmaOrangeText
+                        color = if (isOverdue) FigmaRed else FigmaOrangeText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CreateManualTaskDialog(
+    onDismiss: () -> Unit,
+    onCreate: (
+        title: String,
+        type: AcademicItemType,
+        courseOrGroup: String,
+        details: String?,
+        dueDateLocal: String?,
+        dueTimeLocal: String?,
+        priority: AcademicPriority
+    ) -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var course by remember { mutableStateOf("Manual") }
+    var details by remember { mutableStateOf("") }
+    var dueDate by remember { mutableStateOf("") }
+    var dueTime by remember { mutableStateOf("") }
+    var selectedType by remember { mutableStateOf(AcademicItemType.ASSIGNMENT) }
+    var selectedPriority by remember { mutableStateOf(AcademicPriority.MEDIUM) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add academic task") },
+        text = {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                item {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text("Title") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("manual_task_title_input")
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = course,
+                        onValueChange = { course = it },
+                        label = { Text("Course / Group") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = details,
+                        onValueChange = { details = it },
+                        label = { Text("Notes (optional)") },
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = dueDate,
+                            onValueChange = { dueDate = it },
+                            label = { Text("YYYY-MM-DD") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = dueTime,
+                            onValueChange = { dueTime = it },
+                            label = { Text("HH:mm") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                item {
+                    Text("Category", style = MaterialTheme.typography.labelMedium, color = FigmaMuted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AcademicItemType.entries.forEach { type ->
+                            FilterChip(
+                                selected = selectedType == type,
+                                onClick = { selectedType = type },
+                                label = { Text(type.singularLabel, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                }
+                item {
+                    Text("Priority", style = MaterialTheme.typography.labelMedium, color = FigmaMuted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AcademicPriority.entries.forEach { p ->
+                            FilterChip(
+                                selected = selectedPriority == p,
+                                onClick = { selectedPriority = p },
+                                label = { Text(p.name, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                }
+                if (error != null) {
+                    item {
+                        Text(error.orEmpty(), color = FigmaRed, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val cleanTitle = title.trim()
+                    if (cleanTitle.isEmpty()) {
+                        error = "Title is required."
+                        return@Button
+                    }
+                    val cleanDate = dueDate.trim().ifEmpty { null }
+                    val cleanTime = dueTime.trim().ifEmpty { null }
+                    if (cleanDate != null && runCatching { LocalDate.parse(cleanDate) }.isFailure) {
+                        error = "Date must be YYYY-MM-DD."
+                        return@Button
+                    }
+                    if (cleanTime != null && runCatching { LocalTime.parse(cleanTime) }.isFailure) {
+                        error = "Time must be 24-hour HH:mm."
+                        return@Button
+                    }
+                    onCreate(
+                        cleanTitle,
+                        selectedType,
+                        course.trim().ifEmpty { "Manual" },
+                        details.trim().ifEmpty { null },
+                        cleanDate,
+                        if (cleanDate != null) cleanTime else null,
+                        selectedPriority
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = FigmaRed, contentColor = Color.White),
+                modifier = Modifier.testTag("manual_task_save_button")
+            ) {
+                Text("Add")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = FigmaBrown)
+            }
+        }
+    )
 }

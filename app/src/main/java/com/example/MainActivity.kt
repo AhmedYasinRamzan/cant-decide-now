@@ -67,12 +67,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.diagnostics.DiagnosticExporter
+import com.example.ui.screens.AcademicItemDetailScreen
 import com.example.ui.screens.DeveloperDiagnosticsScreen
 import com.example.ui.screens.GroupManagementScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MessagesScreen
 import com.example.ui.screens.NotificationDetailScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SimulationLabScreen
 import com.example.ui.screens.TasksScreen
 import com.example.ui.screens.TestingGuideScreen
 import com.example.ui.theme.FigmaLine
@@ -92,9 +94,12 @@ object Routes {
     const val ROUTE_DEVELOPER_DIAGNOSTICS = "developer_diagnostics"
     const val ROUTE_SETTINGS = "settings"
     const val ROUTE_TESTING = "testing"
+    const val ROUTE_SIMULATION_LAB = "simulation_lab"
     const val ROUTE_DETAIL = "detail/{notificationId}"
+    const val ROUTE_ACADEMIC_DETAIL = "academic_detail/{itemId}"
 
     fun detailRoute(id: Long): String = "detail/$id"
+    fun academicDetailRoute(id: Long): String = "academic_detail/$id"
 }
 
 private data class TopLevelDestination(
@@ -150,6 +155,7 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
     val uiState by viewModel.dashboardUiState.collectAsStateWithLifecycle()
     val diagnosticsState by viewModel.developerDiagnosticsUiState.collectAsStateWithLifecycle()
     val discoveredGroups by viewModel.discoveredGroups.collectAsStateWithLifecycle()
+    val academicItems by viewModel.academicItems.collectAsStateWithLifecycle()
     val checklist by viewModel.testChecklist.collectAsStateWithLifecycle()
 
     val exportZipLauncher = rememberLauncherForActivityResult(
@@ -324,7 +330,12 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                             onOpenChecklist = { navController.navigate(Routes.ROUTE_TESTING) },
                             onNotificationClick = { id ->
                                 navController.navigate(Routes.detailRoute(id))
-                            }
+                            },
+                            academicItems = academicItems,
+                            onOpenAcademicItem = { id ->
+                                navController.navigate(Routes.academicDetailRoute(id))
+                            },
+                            onToggleAcademicItemCompleted = viewModel::toggleAcademicItemCompleted
                         )
                     }
 
@@ -345,10 +356,21 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
 
                     composable(Routes.ROUTE_TASKS) {
                         TasksScreen(
-                            tasks = uiState.academicTasks,
-                            onToggleCompleted = viewModel::toggleTaskCompleted,
-                            onOpenTaskMessage = { id ->
-                                navController.navigate(Routes.detailRoute(id))
+                            academicItems = academicItems,
+                            onToggleCompleted = viewModel::toggleAcademicItemCompleted,
+                            onOpenAcademicItem = { id ->
+                                navController.navigate(Routes.academicDetailRoute(id))
+                            },
+                            onCreateManualTask = { title, type, course, details, date, time, priority ->
+                                viewModel.createManualAcademicItem(
+                                    title = title,
+                                    itemType = type,
+                                    courseOrGroupName = course,
+                                    details = details,
+                                    dueDateLocal = date,
+                                    dueTimeLocal = time,
+                                    priority = priority
+                                )
                             }
                         )
                     }
@@ -381,6 +403,7 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                                 diagnosticsState.allLogs.isNotEmpty(),
                             discoveredGroupCount = uiState.discoveredGroupCount,
                             selectedGroupCount = uiState.selectedGroupCount,
+                            academicItemCount = academicItems.size,
                             onOpenGroupManagement = {
                                 navController.navigate(Routes.ROUTE_GROUPS)
                             },
@@ -390,8 +413,12 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                             onOpenDeveloperDiagnostics = {
                                 navController.navigate(Routes.ROUTE_DEVELOPER_DIAGNOSTICS)
                             },
+                            onOpenSimulationLab = {
+                                navController.navigate(Routes.ROUTE_SIMULATION_LAB)
+                            },
                             onOpenTestingChecklist = { navController.navigate(Routes.ROUTE_TESTING) },
-                            onClearAll = viewModel::clearAllCapturedData
+                            onClearAll = viewModel::clearAllCapturedData,
+                            onClearAllAcademicData = viewModel::clearAllAcademicData
                         )
                     }
 
@@ -471,6 +498,74 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                             onUpdateResult = viewModel::setTestResult,
                             onReset = viewModel::resetChecklist,
                             onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(
+                        route = Routes.ROUTE_SIMULATION_LAB,
+                        enterTransition = {
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                                animationSpec = tween(260)
+                            )
+                        },
+                        exitTransition = {
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                                animationSpec = tween(240)
+                            )
+                        }
+                    ) {
+                        SimulationLabScreen(
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(
+                        route = Routes.ROUTE_ACADEMIC_DETAIL,
+                        arguments = listOf(navArgument("itemId") { type = NavType.LongType }),
+                        enterTransition = {
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                                animationSpec = tween(260)
+                            )
+                        },
+                        exitTransition = {
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                                animationSpec = tween(240)
+                            )
+                        }
+                    ) { backStackEntry ->
+                        val itemId = backStackEntry.arguments?.getLong("itemId") ?: -1L
+                        val item by viewModel.observeAcademicItemById(itemId)
+                            .collectAsStateWithLifecycle(initialValue = null)
+                        val sources by viewModel.observeSourcesForAcademicItem(itemId)
+                            .collectAsStateWithLifecycle(initialValue = emptyList())
+
+                        AcademicItemDetailScreen(
+                            item = item,
+                            sources = sources,
+                            onBack = { navController.popBackStack() },
+                            onToggleCompleted = viewModel::toggleAcademicItemCompleted,
+                            onMarkReviewed = viewModel::markAcademicItemReviewed,
+                            onUpdateManual = { id, title, details, updateDetails, type, dueDate, dueTime, dueKind, updateDueDate, priority, status, course ->
+                                viewModel.updateAcademicItemManual(
+                                    itemId = id,
+                                    title = title,
+                                    details = details,
+                                    updateDetails = updateDetails,
+                                    itemType = type,
+                                    dueDateLocal = dueDate,
+                                    dueTimeLocal = dueTime,
+                                    dueDateKind = dueKind,
+                                    updateDueDate = updateDueDate,
+                                    priority = priority,
+                                    status = status,
+                                    courseOrGroupName = course
+                                )
+                            },
+                            onDelete = viewModel::deleteAcademicItem
                         )
                     }
 

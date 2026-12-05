@@ -56,8 +56,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.local.AcademicItemEntity
 import com.example.data.model.AcademicCategory
 import com.example.data.model.AcademicClassifier
+import com.example.data.model.AcademicItemStatus
+import com.example.data.model.AcademicItemType
 import com.example.data.model.ListenerStatus
 import com.example.data.model.TestResultState
 import com.example.data.model.VerificationTestItem
@@ -101,6 +104,9 @@ fun HomeScreen(
     onOpenDiagnostics: () -> Unit,
     onOpenChecklist: () -> Unit,
     onNotificationClick: (Long) -> Unit,
+    academicItems: List<AcademicItemEntity> = emptyList(),
+    onOpenAcademicItem: (Long) -> Unit = {},
+    onToggleAcademicItemCompleted: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val recentMessages = uiState.allNotifications.take(3)
@@ -108,12 +114,43 @@ fun HomeScreen(
     val dateLabel = remember {
         LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault()))
     }
-    val categoryCounts = remember(uiState.allNotifications) {
-        uiState.allNotifications.groupingBy { AcademicClassifier.classify(it) }.eachCount()
+    val todayIso = remember { LocalDate.now().toString() }
+    val activeActionableTasks = remember(academicItems) {
+        academicItems.filter { it.isActionableTask && it.statusEnum() == AcademicItemStatus.ACTIVE }
     }
-    val assignmentCount = categoryCounts[AcademicCategory.ASSIGNMENT] ?: 0
-    val quizCount = categoryCounts[AcademicCategory.QUIZ] ?: 0
-    val examCount = categoryCounts[AcademicCategory.EXAM] ?: 0
+    val overdueCount = remember(activeActionableTasks, todayIso) {
+        activeActionableTasks.count { !it.dueDateLocal.isNullOrBlank() && it.dueDateLocal < todayIso }
+    }
+    val needsReviewCount = remember(academicItems) {
+        academicItems.count { it.needsReview && it.statusEnum() != AcademicItemStatus.DISMISSED }
+    }
+    val upNextTasks = remember(activeActionableTasks) {
+        activeActionableTasks.take(4)
+    }
+    val recentAcademicInfo = remember(academicItems) {
+        academicItems.filter { !it.isActionableTask || it.statusEnum() == AcademicItemStatus.CANCELLED }.take(2)
+    }
+    val assignmentCount = remember(academicItems, uiState.allNotifications) {
+        if (academicItems.isNotEmpty()) {
+            academicItems.count { it.itemTypeEnum() == AcademicItemType.ASSIGNMENT || it.itemTypeEnum() == AcademicItemType.PROJECT }
+        } else {
+            uiState.allNotifications.count { AcademicClassifier.classify(it) == AcademicCategory.ASSIGNMENT }
+        }
+    }
+    val quizCount = remember(academicItems, uiState.allNotifications) {
+        if (academicItems.isNotEmpty()) {
+            academicItems.count { it.itemTypeEnum() == AcademicItemType.QUIZ }
+        } else {
+            uiState.allNotifications.count { AcademicClassifier.classify(it) == AcademicCategory.QUIZ }
+        }
+    }
+    val examCount = remember(academicItems, uiState.allNotifications) {
+        if (academicItems.isNotEmpty()) {
+            academicItems.count { it.itemTypeEnum() == AcademicItemType.EXAM || it.itemTypeEnum() == AcademicItemType.PRESENTATION }
+        } else {
+            uiState.allNotifications.count { AcademicClassifier.classify(it) == AcademicCategory.EXAM }
+        }
+    }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -271,6 +308,53 @@ fun HomeScreen(
                                 label = "Exams",
                                 onClick = onOpenTasks,
                                 modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (upNextTasks.isNotEmpty()) {
+                item(key = "home_up_next_header") {
+                    SectionHeader(
+                        title = "Up next (${activeActionableTasks.size} active · $overdueCount overdue · $needsReviewCount review)",
+                        actionLabel = stringResource(R.string.home_see_all),
+                        onActionClick = onOpenTasks
+                    )
+                }
+                item(key = "home_up_next_list") {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(9.dp),
+                        modifier = Modifier.testTag("home_up_next_list")
+                    ) {
+                        upNextTasks.forEach { task ->
+                            PersistedAcademicItemCard(
+                                item = task,
+                                isOverdue = !task.dueDateLocal.isNullOrBlank() && task.dueDateLocal < todayIso,
+                                onToggle = { onToggleAcademicItemCompleted(task.id) },
+                                onOpenDetail = { onOpenAcademicItem(task.id) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (recentAcademicInfo.isNotEmpty()) {
+                item(key = "home_academic_info_header") {
+                    SectionHeader(
+                        title = "Academic notices & updates",
+                        actionLabel = stringResource(R.string.home_see_all),
+                        onActionClick = onOpenTasks
+                    )
+                }
+                item(key = "home_academic_info_list") {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        recentAcademicInfo.forEach { notice ->
+                            PersistedAcademicItemCard(
+                                item = notice,
+                                isOverdue = false,
+                                onToggle = {},
+                                onOpenDetail = { onOpenAcademicItem(notice.id) }
                             )
                         }
                     }
