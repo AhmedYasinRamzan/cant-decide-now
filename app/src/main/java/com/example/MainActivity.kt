@@ -17,13 +17,16 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
@@ -47,7 +50,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -67,6 +72,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.diagnostics.DiagnosticExporter
+import com.example.ui.components.FloatingLiquidNavBar
+import com.example.ui.components.LiquidAmbientBackdrop
+import com.example.ui.components.LiquidNavItem
 import com.example.ui.screens.AcademicItemDetailScreen
 import com.example.ui.screens.DeveloperDiagnosticsScreen
 import com.example.ui.screens.GroupManagementScreen
@@ -215,22 +223,31 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavRail = maxWidth >= 600.dp
 
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            bottomBar = {
-                if (isTopLevel && !useNavRail) {
-                    Column {
-                        HorizontalDivider(thickness = 1.dp, color = FigmaLine)
-                        NavigationBar(
-                            containerColor = FigmaSurface.copy(alpha = 0.94f),
-                            tonalElevation = 0.dp
+        val liquidNavItems = topDestinations.map { dest ->
+            LiquidNavItem(
+                route = dest.route,
+                label = stringResource(dest.labelRes),
+                selectedIcon = dest.selectedIcon,
+                unselectedIcon = dest.unselectedIcon,
+                testTag = dest.testTag
+            )
+        }
+
+        LiquidAmbientBackdrop(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+            ) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    if (isTopLevel && useNavRail) {
+                        NavigationRail(
+                            containerColor = FigmaSurface.copy(alpha = 0.72f)
                         ) {
                             topDestinations.forEach { dest ->
                                 val selected = currentRoute == dest.route
                                 val label = stringResource(dest.labelRes)
-                                NavigationBarItem(
+                                NavigationRailItem(
                                     selected = selected,
                                     onClick = { navigateToTopLevel(dest.route) },
                                     icon = {
@@ -243,15 +260,11 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                                         Text(
                                             text = label,
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                fontSize = 10.5.sp,
                                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
-                                            ),
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
+                                            )
                                         )
                                     },
-                                    colors = NavigationBarItemDefaults.colors(
+                                    colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = FigmaRed,
                                         selectedTextColor = FigmaRed,
                                         indicatorColor = RoseContainer,
@@ -262,60 +275,24 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                                 )
                             }
                         }
+                        VerticalDivider(thickness = 1.dp, color = FigmaLine.copy(alpha = 0.55f))
                     }
-                }
-            }
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                if (isTopLevel && useNavRail) {
-                    NavigationRail(
-                        containerColor = FigmaSurface
-                    ) {
-                        topDestinations.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            val label = stringResource(dest.labelRes)
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { navigateToTopLevel(dest.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = label
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
-                                        )
-                                    )
-                                },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = FigmaRed,
-                                    selectedTextColor = FigmaRed,
-                                    indicatorColor = RoseContainer,
-                                    unselectedIconColor = FigmaMuted,
-                                    unselectedTextColor = FigmaMuted
-                                ),
-                                modifier = Modifier.testTag(dest.testTag)
-                            )
-                        }
-                    }
-                    VerticalDivider(thickness = 1.dp, color = FigmaLine)
-                }
 
-                NavHost(
-                    navController = navController,
-                    startDestination = Routes.ROUTE_HOME,
-                    modifier = Modifier.weight(1f),
-                    enterTransition = { fadeIn(animationSpec = tween(180)) },
-                    exitTransition = { fadeOut(animationSpec = tween(140)) }
-                ) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = Routes.ROUTE_HOME,
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(
+                                if (isTopLevel && !useNavRail) {
+                                    Modifier.padding(bottom = 0.dp)
+                                } else {
+                                    Modifier.navigationBarsPadding()
+                                }
+                            ),
+                        enterTransition = { fadeIn(animationSpec = tween(180)) },
+                        exitTransition = { fadeOut(animationSpec = tween(140)) }
+                    ) {
                     composable(Routes.ROUTE_HOME) {
                         HomeScreen(
                             uiState = uiState,
@@ -595,6 +572,18 @@ fun NoticeCaptureRoot(viewModel: MainViewModel) {
                             onDelete = viewModel::deleteNotification
                         )
                     }
+                }
+                }
+
+                if (isTopLevel && !useNavRail) {
+                    FloatingLiquidNavBar(
+                        items = liquidNavItems,
+                        selectedRoute = currentRoute,
+                        onSelect = navigateToTopLevel,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                    )
                 }
             }
         }

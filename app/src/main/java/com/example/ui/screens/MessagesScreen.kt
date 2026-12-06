@@ -64,6 +64,8 @@ import com.example.data.model.AcademicCategory
 import com.example.ui.components.AppCard
 import com.example.ui.components.FigmaMessageCard
 import com.example.ui.components.FigmaPageHeader
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LiquidGlassVariant
 import com.example.ui.theme.AppSpacing
 import com.example.ui.theme.FigmaBrown
 import com.example.ui.theme.FigmaGreen
@@ -225,7 +227,7 @@ fun MessagesScreen(
                 .fillMaxSize()
                 .widthIn(max = 840.dp)
                 .testTag("messages_list"),
-            contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
+            contentPadding = PaddingValues(start = AppSpacing.lg, end = AppSpacing.lg, top = AppSpacing.md, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "messages_header") {
@@ -233,11 +235,11 @@ fun MessagesScreen(
                     eyebrow = "${uiState.stats.totalNotificationsCaptured} notifications captured",
                     title = stringResource(R.string.nav_messages),
                     trailingContent = {
-                        Surface(
+                        LiquidGlassSurface(
                             onClick = { showAddSubjectDialog = true },
-                            shape = RoundedCornerShape(13.dp),
-                            color = FigmaSurface,
-                            border = BorderStroke(1.dp, FigmaLine),
+                            variant = LiquidGlassVariant.LIQUID_CHROME,
+                            shape = RoundedCornerShape(16.dp),
+                            shadowElevation = 4.dp,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("add_subject_button")

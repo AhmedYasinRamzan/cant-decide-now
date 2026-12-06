@@ -56,3 +56,26 @@ val ErrorRose = FigmaRed
 val OnErrorWhite = Color(0xFFFFFFFF)
 val ErrorRoseContainer = Color(0x17A32100)
 val OnErrorRoseContainer = FigmaRed
+
+// Warm Daylight Liquid Glass & Glassmorphism tokens
+val GlassCanvasBase = Color(0xFFF6F1EA)
+val GlassSurfaceLight = Color(0xBDFFFFFF)
+val GlassSurfaceElevated = Color(0xD9FFFEFC)
+val GlassSurfaceSubtle = Color(0x8CFFFDF9)
+val GlassChromePill = Color(0xCCFFFDFA)
+val GlassChromePillActive = Color(0xF5FFFFFF)
+val GlassSurfaceDark = Color(0xDE2A1B0E)
+val GlassSurfaceDarkMid = Color(0xCC3B2613)
+val GlassSurfaceDarkRim = Color(0x4DFFE8D1)
+
+val GlassSpecularTop = Color(0xF0FFFFFF)
+val GlassSpecularMid = Color(0x66FFFFFF)
+val GlassSpecularBottom = Color(0x3DD5C7B8)
+val GlassBorderHairline = Color(0x66E4D8C8)
+
+// Soft organic ambient light orbs behind frosted glass surfaces
+val AmbientOrbCoral = Color(0x3DFF7340)
+val AmbientOrbAmber = Color(0x33FFB36B)
+val AmbientOrbMint = Color(0x2B23C17C)
+val AmbientOrbRose = Color(0x24A32100)
+val AmbientOrbIvory = Color(0xFFFFFAF2)

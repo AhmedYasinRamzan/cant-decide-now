@@ -67,6 +67,8 @@ import com.example.data.model.VerificationTestItem
 import com.example.ui.components.AppCard
 import com.example.ui.components.FigmaMessageCard
 import com.example.ui.components.FigmaPageHeader
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LiquidGlassVariant
 import com.example.ui.components.PermissionSetupCard
 import com.example.ui.components.PillTone
 import com.example.ui.components.SectionHeader
@@ -161,7 +163,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .widthIn(max = 840.dp)
                 .testTag("home_list"),
-            contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
+            contentPadding = PaddingValues(start = AppSpacing.lg, end = AppSpacing.lg, top = AppSpacing.md, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
         ) {
             item(key = "home_header") {
@@ -258,10 +260,9 @@ fun HomeScreen(
                         actionLabel = stringResource(R.string.home_see_all),
                         onActionClick = onOpenTasks
                     )
-                    Surface(
-                        shape = RoundedCornerShape(19.dp),
-                        color = FigmaSurface,
-                        border = BorderStroke(1.dp, FigmaLine),
+                    LiquidGlassSurface(
+                        variant = LiquidGlassVariant.FROSTED_CARD,
+                        shape = RoundedCornerShape(22.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -426,11 +427,10 @@ fun HomeScreen(
 
             item(key = "groups_quick_row") {
                 val hasSelected = uiState.selectedGroupCount > 0
-                Surface(
+                LiquidGlassSurface(
                     onClick = onOpenGroups,
-                    shape = RoundedCornerShape(16.dp),
-                    color = FigmaSurface,
-                    border = BorderStroke(1.dp, FigmaLine),
+                    variant = LiquidGlassVariant.FROSTED_CARD,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
@@ -487,11 +487,10 @@ fun HomeScreen(
             item(key = "system_health_row") {
                 val healthy = uiState.listenerStatus.isPermissionGranted &&
                     uiState.listenerStatus.isServiceConnected
-                Surface(
+                LiquidGlassSurface(
                     onClick = onOpenDiagnostics,
-                    shape = RoundedCornerShape(16.dp),
-                    color = FigmaSurface,
-                    border = BorderStroke(1.dp, FigmaLine),
+                    variant = LiquidGlassVariant.FROSTED_CARD,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
@@ -546,11 +545,10 @@ fun HomeScreen(
             }
 
             item(key = "checklist_quick_card") {
-                Surface(
+                LiquidGlassSurface(
                     onClick = onOpenChecklist,
-                    shape = RoundedCornerShape(16.dp),
-                    color = FigmaSurface,
-                    border = BorderStroke(1.dp, FigmaLine),
+                    variant = LiquidGlassVariant.FROSTED_CARD,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
@@ -644,14 +642,14 @@ private fun MonitorHeroCard(
         "Never"
     }
 
-    Surface(
+    LiquidGlassSurface(
         onClick = onClick,
+        variant = LiquidGlassVariant.SMOKED_DARK,
+        shape = RoundedCornerShape(24.dp),
+        shadowElevation = 12.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("home_monitor_card"),
-        shape = RoundedCornerShape(22.dp),
-        color = FigmaBrown,
-        shadowElevation = 6.dp
+            .testTag("home_monitor_card")
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -760,12 +758,11 @@ private fun FigmaHomeStatCard(
     arcColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    LiquidGlassSurface(
         modifier = modifier.height(106.dp),
-        shape = RoundedCornerShape(17.dp),
-        color = FigmaSurface,
-        border = BorderStroke(1.dp, FigmaLine),
-        shadowElevation = 0.dp
+        variant = LiquidGlassVariant.FROSTED_CARD,
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 3.dp
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.fillMaxSize()) {

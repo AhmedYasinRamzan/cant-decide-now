@@ -58,6 +58,9 @@ import com.example.data.model.AcademicItemStatus
 import com.example.data.model.AcademicItemType
 import com.example.data.model.AcademicPriority
 import com.example.data.model.DueDateKind
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LiquidGlassTopBar
+import com.example.ui.components.LiquidGlassVariant
 import com.example.ui.components.PillTone
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
@@ -199,43 +202,26 @@ fun AcademicItemDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "detail_top_bar") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("academic_detail_back")) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = FigmaBrown
-                        )
+                LiquidGlassTopBar(
+                    title = itemType.singularLabel,
+                    subtitle = item.courseOrGroupName,
+                    onBack = onBack,
+                    backTestTag = "academic_detail_back",
+                    trailingContent = {
+                        IconButton(
+                            onClick = { showEditDialog = true },
+                            modifier = Modifier.testTag("academic_detail_edit_button")
+                        ) {
+                            Icon(Icons.Filled.Edit, contentDescription = "Edit", tint = FigmaBrown)
+                        }
+                        IconButton(
+                            onClick = { showDeleteConfirm = true },
+                            modifier = Modifier.testTag("academic_detail_delete_button")
+                        ) {
+                            Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = FigmaRed)
+                        }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item.courseOrGroupName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FigmaMuted
-                        )
-                        Text(
-                            text = itemType.singularLabel,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = FigmaBrown
-                        )
-                    }
-                    IconButton(
-                        onClick = { showEditDialog = true },
-                        modifier = Modifier.testTag("academic_detail_edit_button")
-                    ) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Edit", tint = FigmaBrown)
-                    }
-                    IconButton(
-                        onClick = { showDeleteConfirm = true },
-                        modifier = Modifier.testTag("academic_detail_delete_button")
-                    ) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = FigmaRed)
-                    }
-                }
+                )
             }
 
             if (item.needsReview) {
@@ -288,10 +274,9 @@ fun AcademicItemDetailScreen(
             }
 
             item(key = "detail_main_card") {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = FigmaSurface,
-                    border = BorderStroke(1.dp, FigmaLine),
+                LiquidGlassSurface(
+                    variant = LiquidGlassVariant.ELEVATED_GLASS,
+                    shape = RoundedCornerShape(22.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -425,10 +410,9 @@ fun AcademicItemDetailScreen(
 
 @Composable
 private fun SourceTraceCard(source: AcademicLinkedSourceRow) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = FigmaSurface,
-        border = BorderStroke(1.dp, FigmaLine),
+    LiquidGlassSurface(
+        variant = LiquidGlassVariant.FROSTED_CARD,
+        shape = RoundedCornerShape(18.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("academic_source_${source.linkId}")

@@ -65,6 +65,8 @@ import com.example.data.model.ListenerStatus
 import com.example.data.model.TestResultState
 import com.example.data.model.VerificationTestItem
 import com.example.ui.components.FigmaPageHeader
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LiquidGlassVariant
 import com.example.ui.components.PillTone
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
@@ -280,7 +282,7 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .widthIn(max = 840.dp)
                 .testTag("settings_list"),
-            contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
+            contentPadding = PaddingValues(start = AppSpacing.lg, end = AppSpacing.lg, top = AppSpacing.md, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "settings_header") {
@@ -291,10 +293,10 @@ fun SettingsScreen(
             }
 
             item(key = "settings_hero_status") {
-                Surface(
-                    shape = RoundedCornerShape(21.dp),
-                    color = FigmaBrown,
-                    shadowElevation = 4.dp,
+                LiquidGlassSurface(
+                    variant = LiquidGlassVariant.SMOKED_DARK,
+                    shape = RoundedCornerShape(24.dp),
+                    shadowElevation = 10.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -579,10 +581,9 @@ fun SettingsScreen(
 private fun SettingsGroupCard(
     content: @Composable () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = FigmaSurface,
-        border = BorderStroke(1.dp, FigmaLine),
+    LiquidGlassSurface(
+        variant = LiquidGlassVariant.FROSTED_CARD,
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {

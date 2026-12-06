@@ -75,6 +75,9 @@ import com.example.simulation.SimulationSuiteReport
 import com.example.simulation.ValidationMetrics
 import com.example.simulation.WhatsAppExportParser
 import com.example.simulation.WhatsAppTranscriptAnonymizer
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LiquidGlassTopBar
+import com.example.ui.components.LiquidGlassVariant
 import com.example.ui.components.PillTone
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
@@ -251,38 +254,23 @@ fun SimulationLabScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "sim_top_bar") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("sim_back_button")) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = FigmaBrown
-                        )
+                LiquidGlassTopBar(
+                    title = "Simulation Lab",
+                    subtitle = "Developer Tool · Debug Only",
+                    onBack = onBack,
+                    backTestTag = "sim_back_button",
+                    trailingContent = {
+                        if (isRunning) {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .size(20.dp),
+                                strokeWidth = 2.5.dp,
+                                color = FigmaRed
+                            )
+                        }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Developer Tool · Debug Only",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FigmaMuted
-                        )
-                        Text(
-                            text = "Simulation Lab",
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = FigmaBrown
-                        )
-                    }
-                    if (isRunning) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.5.dp,
-                            color = FigmaRed
-                        )
-                    }
-                }
+                )
             }
 
             item(key = "sim_sandbox_banner") {
@@ -647,10 +635,9 @@ fun SimulationLabScreen(
             }
 
             items(items = predefinedScenarios, key = { "pre_${it.id}" }) { scenario ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = FigmaSurface,
-                    border = BorderStroke(1.dp, FigmaLine),
+                LiquidGlassSurface(
+                    variant = LiquidGlassVariant.FROSTED_CARD,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -868,10 +855,10 @@ private fun LabelImportedMessageDialog(
 @Composable
 private fun SuiteMetricsCard(suite: SimulationSuiteReport) {
     val m: ValidationMetrics = suite.aggregateMetrics
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = FigmaSurface,
-        border = BorderStroke(1.dp, if (suite.allPassed) FigmaGreen.copy(alpha = 0.5f) else FigmaRed.copy(alpha = 0.5f)),
+    LiquidGlassSurface(
+        variant = LiquidGlassVariant.ELEVATED_GLASS,
+        shape = RoundedCornerShape(20.dp),
+        borderOverride = if (suite.allPassed) FigmaGreen.copy(alpha = 0.55f) else FigmaRed.copy(alpha = 0.55f),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("sim_suite_metrics_card")
@@ -934,11 +921,10 @@ private fun ScenarioResultCard(
     expanded: Boolean,
     onToggleExpand: () -> Unit
 ) {
-    Surface(
+    LiquidGlassSurface(
         onClick = onToggleExpand,
-        shape = RoundedCornerShape(14.dp),
-        color = FigmaSurface,
-        border = BorderStroke(1.dp, FigmaLine),
+        variant = LiquidGlassVariant.FROSTED_CARD,
+        shape = RoundedCornerShape(18.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("sim_result_${report.scenarioId}")

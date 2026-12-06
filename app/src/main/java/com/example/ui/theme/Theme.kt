@@ -90,8 +90,23 @@ val LocalSemanticColors = staticCompositionLocalOf {
     )
 }
 
+@Immutable
+data class LiquidGlassTokens(
+    val cardFill: Color = GlassSurfaceLight,
+    val cardFillElevated: Color = GlassSurfaceElevated,
+    val chromePillFill: Color = GlassChromePill,
+    val smokedDarkFill: Color = GlassSurfaceDark,
+    val specularTop: Color = GlassSpecularTop,
+    val specularBottom: Color = GlassSpecularBottom,
+    val darkRim: Color = GlassSurfaceDarkRim,
+    val reduceTransparency: Boolean = false
+)
+
+val LocalLiquidGlassTokens = staticCompositionLocalOf { LiquidGlassTokens() }
+
 @Composable
 fun NoticeCaptureTheme(
+    reduceTransparency: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val semanticColors = SemanticStatusColors(
@@ -108,7 +123,22 @@ fun NoticeCaptureTheme(
         heroCream = FigmaSurface
     )
 
-    CompositionLocalProvider(LocalSemanticColors provides semanticColors) {
+    val glassTokens = if (reduceTransparency) {
+        LiquidGlassTokens(
+            cardFill = FigmaSurface,
+            cardFillElevated = FigmaSurface,
+            chromePillFill = FigmaSurface,
+            smokedDarkFill = FigmaBrown,
+            reduceTransparency = true
+        )
+    } else {
+        LiquidGlassTokens()
+    }
+
+    CompositionLocalProvider(
+        LocalSemanticColors provides semanticColors,
+        LocalLiquidGlassTokens provides glassTokens
+    ) {
         MaterialTheme(
             colorScheme = FigmaWarmLightColorScheme,
             typography = AppTypography,

@@ -108,7 +108,8 @@ fun StatusPill(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = bg
+        color = bg,
+        border = BorderStroke(0.75.dp, fg.copy(alpha = 0.22f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -203,12 +204,13 @@ fun AppCard(
     contentPadding: PaddingValues = PaddingValues(AppSpacing.lg),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(
+    val useDefaultGlass = containerColor == FigmaSurface && borderColor == FigmaLine
+    LiquidGlassSurface(
         modifier = modifier.fillMaxWidth(),
+        variant = LiquidGlassVariant.FROSTED_CARD,
         shape = MaterialTheme.shapes.large,
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = 0.dp
+        tintOverride = if (useDefaultGlass) null else containerColor.copy(alpha = 0.84f),
+        borderOverride = if (useDefaultGlass) null else borderColor
     ) {
         Column(
             modifier = Modifier
@@ -523,16 +525,15 @@ fun FigmaMessageCard(
         ?.trim()
         ?: entity.groupOrConversationName
 
-    Surface(
+    LiquidGlassSurface(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
             .testTag("notification_card_${entity.id}"),
-        shape = RoundedCornerShape(if (compact) 15.dp else 18.dp),
-        color = FigmaSurface,
-        border = BorderStroke(1.dp, FigmaLine),
-        shadowElevation = if (isUnreadHighlight) 1.dp else 0.dp
+        variant = if (isUnreadHighlight) LiquidGlassVariant.ELEVATED_GLASS else LiquidGlassVariant.FROSTED_CARD,
+        shape = RoundedCornerShape(if (compact) 17.dp else 20.dp),
+        shadowElevation = if (isUnreadHighlight) 4.dp else 2.dp
     ) {
         Row(
             modifier = Modifier
@@ -726,12 +727,11 @@ private fun MetricTile(
     badgeTint: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    LiquidGlassSurface(
         modifier = modifier,
+        variant = LiquidGlassVariant.FROSTED_CARD,
         shape = MaterialTheme.shapes.medium,
-        color = FigmaSurface,
-        border = BorderStroke(1.dp, FigmaLine),
-        shadowElevation = 0.dp
+        shadowElevation = 2.dp
     ) {
         Column(
             modifier = Modifier.padding(14.dp),

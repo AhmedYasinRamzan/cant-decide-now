@@ -51,6 +51,7 @@ import com.example.R
 import com.example.data.local.DiscoveredGroupEntity
 import com.example.data.model.ListenerStatus
 import com.example.ui.components.AppCard
+import com.example.ui.components.LiquidGlassTopBar
 import com.example.ui.components.PillTone
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
@@ -100,44 +101,12 @@ fun GroupManagementScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "groups_header") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("groups_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.detail_back),
-                            tint = FigmaBrown
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.groups_eyebrow),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = FigmaMuted
-                        )
-                        Text(
-                            text = stringResource(R.string.groups_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = FigmaBrown,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+                LiquidGlassTopBar(
+                    title = stringResource(R.string.groups_title),
+                    subtitle = stringResource(R.string.groups_eyebrow),
+                    onBack = onBack,
+                    backTestTag = "groups_back_button"
+                )
             }
 
             item(key = "groups_discovery_status_card") {

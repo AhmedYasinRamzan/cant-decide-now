@@ -1,5 +1,10 @@
 package com.example
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -23,6 +28,9 @@ import com.example.simulation.SimulationRunner
 import com.example.simulation.SimulationSandboxFactory
 import com.example.simulation.WhatsAppExportParser
 import com.example.simulation.WhatsAppTranscriptAnonymizer
+import com.example.ui.components.FloatingLiquidNavBar
+import com.example.ui.components.LiquidAmbientBackdrop
+import com.example.ui.components.LiquidNavItem
 import com.example.ui.screens.AcademicItemDetailScreen
 import com.example.ui.screens.SimulationLabScreen
 import com.example.ui.screens.TasksScreen
@@ -262,6 +270,30 @@ class WhatsAppStage3V1AndImportTest {
         } finally {
             sandbox.close()
         }
+    }
+
+    @Test
+    fun floatingLiquidNavBarAndBackdropRenderAndSwitchTabs() {
+        var selected = "home"
+        val items = listOf(
+            LiquidNavItem("home", "Home", Icons.Filled.Home, Icons.Outlined.Home, "nav_home_item"),
+            LiquidNavItem("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings_item")
+        )
+        composeRule.setContent {
+            NoticeCaptureTheme {
+                LiquidAmbientBackdrop(animateOrbs = false) {
+                    FloatingLiquidNavBar(
+                        items = items,
+                        selectedRoute = selected,
+                        onSelect = { selected = it }
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("liquid_ambient_backdrop").assertIsDisplayed()
+        composeRule.onNodeWithTag("floating_liquid_nav_bar").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_settings_item").performClick()
+        assertEquals("settings", selected)
     }
 
     private fun sampleAcademicItem(

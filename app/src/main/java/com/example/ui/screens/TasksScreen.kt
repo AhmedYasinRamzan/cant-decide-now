@@ -69,6 +69,10 @@ import com.example.data.model.AcademicItemStatus
 import com.example.data.model.AcademicItemType
 import com.example.data.model.AcademicPriority
 import com.example.ui.components.FigmaPageHeader
+import com.example.ui.components.LiquidGlassSegmentedTrack
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LiquidGlassVariant
+import com.example.ui.components.LiquidSegmentPill
 import com.example.ui.components.PillTone
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
@@ -193,7 +197,7 @@ fun TasksScreen(
                 .fillMaxSize()
                 .widthIn(max = 840.dp)
                 .testTag("tasks_list"),
-            contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
+            contentPadding = PaddingValues(start = AppSpacing.lg, end = AppSpacing.lg, top = AppSpacing.md, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "tasks_header") {
@@ -230,16 +234,12 @@ fun TasksScreen(
             }
 
             item(key = "tasks_segmented") {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = FigmaSegmentedTrack,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                LiquidGlassSegmentedTrack {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
-                            .padding(3.dp),
+                            .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val counts = mapOf(
@@ -250,7 +250,7 @@ fun TasksScreen(
                             TaskTabFilter.INFO to infoItems.size
                         )
                         TaskTabFilter.entries.forEach { tab ->
-                            TaskSegmentButton(
+                            LiquidSegmentPill(
                                 label = tab.label,
                                 count = counts[tab] ?: 0,
                                 selected = selectedTab == tab,
@@ -472,14 +472,11 @@ internal fun PersistedAcademicItemCard(
         AcademicItemType.DEADLINE_CHANGE -> Icons.Outlined.Schedule
     }
 
-    Surface(
+    LiquidGlassSurface(
         onClick = onOpenDetail,
-        shape = RoundedCornerShape(17.dp),
-        color = FigmaSurface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isOverdue) FigmaRed.copy(alpha = 0.45f) else FigmaLine
-        ),
+        variant = LiquidGlassVariant.FROSTED_CARD,
+        shape = RoundedCornerShape(20.dp),
+        borderOverride = if (isOverdue) FigmaRed.copy(alpha = 0.55f) else null,
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (isCompleted || isCancelled) 0.68f else 1f)
